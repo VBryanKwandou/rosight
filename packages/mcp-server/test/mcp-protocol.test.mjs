@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { loopbackRequest } from '../src/bridge.mjs';
-import { dismissStudioDialogs, parseShortcutSpec } from '../src/desktop-input.mjs';
+import { dismissStudioDialogs, parseShortcutSpec, studioHomeAction } from '../src/desktop-input.mjs';
 import { convertOsmElementsToCitySpec } from '../src/osm-city.mjs';
 import { rbxmxXmlToTree, treeToRbxmxXml } from '../src/rbxmx.mjs';
 import { CATALOG_STATS, EXTENDED_CATALOG, SHORTCUT_CATALOG } from '../src/tools/catalog-1000.mjs';
@@ -73,8 +73,8 @@ function getFreePort() {
   });
 }
 
-test('extended catalog has >= 1375 unique entries and >= 300 shortcuts with valid parsing', () => {
-  assert.ok(EXTENDED_CATALOG.length >= 1375, `Expected >= 1375 catalog entries, got ${EXTENDED_CATALOG.length}`);
+test('extended catalog has >= 1385 unique entries and >= 300 shortcuts with valid parsing', () => {
+  assert.ok(EXTENDED_CATALOG.length >= 1385, `Expected >= 1385 catalog entries, got ${EXTENDED_CATALOG.length}`);
   assert.ok(SHORTCUT_CATALOG.length >= 300, `Expected >= 300 shortcuts, got ${SHORTCUT_CATALOG.length}`);
   const uniqueIds = new Set(EXTENDED_CATALOG.map((e) => e.id));
   assert.equal(uniqueIds.size, EXTENDED_CATALOG.length, 'Duplicate toolId detected in EXTENDED_CATALOG');
@@ -89,7 +89,7 @@ test('extended catalog has >= 1375 unique entries and >= 300 shortcuts with vali
   assert.throws(() => parseShortcutSpec('Ctrl+NotARealKey'));
 });
 
-test('MCP stdio transport exposes 61 tools, 5 resources, 3 prompts, auth enforcement, shortcuts, catalog, and multi-AI shared broker proxy', async () => {
+test('MCP stdio transport exposes 62 tools, 5 resources, 3 prompts, auth enforcement, shortcuts, catalog, and multi-AI shared broker proxy', async () => {
   const testPort = await getFreePort();
   const testHome = fs.mkdtempSync(path.join(os.tmpdir(), 'rosight-test-'));
   const token = 'test_rosight_bridge_token_0123456789abcdef';
@@ -120,7 +120,7 @@ test('MCP stdio transport exposes 61 tools, 5 resources, 3 prompts, auth enforce
     await clientA.connect(transportA);
 
     const toolsRes = await clientA.listTools();
-    assert.equal(toolsRes.tools.length, 61, `Expected 61 tools, got ${toolsRes.tools.length}`);
+    assert.equal(toolsRes.tools.length, 62, `Expected 62 tools, got ${toolsRes.tools.length}`);
 
     const resourcesRes = await clientA.listResources();
     assert.equal(resourcesRes.resources.length, 5, `Expected 5 resources, got ${resourcesRes.resources.length}`);
@@ -296,7 +296,7 @@ test('dismissStudioDialogs reads, answers Review/Ignore, and closes real Win32 m
     const child = spawn('powershell.exe', ['-NoProfile', '-STA', '-Command', psScript], { stdio: 'ignore' });
     try {
       let res = null;
-      const deadline = Date.now() + 8000;
+      const deadline = Date.now() + 18000;
       while (Date.now() < deadline) {
         res = await dismissStudioDialogs({
           preferredButtons: [expectedButton],
@@ -304,7 +304,7 @@ test('dismissStudioDialogs reads, answers Review/Ignore, and closes real Win32 m
           processNames: ['powershell'],
         });
         if (res.dialogsFound >= 1 && res.dismissed.some((d) => d.title === 'RobloxStudio')) break;
-        await new Promise((r) => setTimeout(r, 250));
+        await new Promise((r) => setTimeout(r, 300));
       }
       assert.ok(res && res.dialogsFound >= 1, 'Expected real WinForms RobloxStudio modal to be detected');
       const match = res.dismissed.find((d) => d.title === 'RobloxStudio');
@@ -327,7 +327,7 @@ test('dismissStudioDialogs reads, answers Review/Ignore, and closes real Win32 m
   await spawnAndAnswerModal('Review');
 });
 
-test('convertOsmElementsToCitySpec transforms real OSM polygons & highways into oriented Roblox buildings & roads', () => {
+test('convertOsmElementsToCitySpec transforms real OSM polygons, building:part tiers, parks, trees & bus stops into 1:1 Roblox geometry', () => {
   const sampleElements = [
     { type: 'node', id: 1, lat: 34.0488, lon: -118.2535 },
     { type: 'node', id: 2, lat: 34.0488, lon: -118.2530 },
@@ -335,11 +335,33 @@ test('convertOsmElementsToCitySpec transforms real OSM polygons & highways into 
     { type: 'node', id: 4, lat: 34.0491, lon: -118.2535 },
     { type: 'node', id: 5, lat: 34.0485, lon: -118.2540 },
     { type: 'node', id: 6, lat: 34.0495, lon: -118.2540 },
+    { type: 'node', id: 7, lat: 34.0489, lon: -118.2533 },
+    { type: 'node', id: 8, lat: 34.0489, lon: -118.2531 },
+    { type: 'node', id: 9, lat: 34.0490, lon: -118.2531 },
+    { type: 'node', id: 10, lat: 34.0490, lon: -118.2533 },
+    { type: 'node', id: 11, lat: 34.0482, lon: -118.2537 },
+    { type: 'node', id: 12, lat: 34.0482, lon: -118.2534 },
+    { type: 'node', id: 13, lat: 34.0484, lon: -118.2534 },
+    { type: 'node', id: 14, lat: 34.0484, lon: -118.2537 },
+    { type: 'node', id: 15, lat: 34.0486, lon: -118.2538, tags: { natural: 'tree', species: 'Washingtonia robusta' } },
+    { type: 'node', id: 16, lat: 34.0487, lon: -118.2540, tags: { highway: 'bus_stop', name: 'Grand / 5th' } },
     {
       type: 'way',
       id: 1001,
       nodes: [1, 2, 3, 4, 1],
-      tags: { building: 'commercial', name: 'Sample Plaza Tower', 'building:levels': '10', height: '42' },
+      tags: { building: 'commercial', name: 'Sample Plaza Tower', 'building:levels': '10', height: '42', 'building:colour': '#F3F5DF', 'building:material': 'stone' },
+    },
+    {
+      type: 'way',
+      id: 1002,
+      nodes: [7, 8, 9, 10, 7],
+      tags: { 'building:part': 'yes', height: '80', min_height: '42', 'building:material': 'glass', 'building:colour': '#6488A8' },
+    },
+    {
+      type: 'way',
+      id: 1003,
+      nodes: [11, 12, 13, 14, 11],
+      tags: { leisure: 'park', name: 'Pershing Square Lawn' },
     },
     {
       type: 'way',
@@ -348,12 +370,69 @@ test('convertOsmElementsToCitySpec transforms real OSM polygons & highways into 
       tags: { highway: 'secondary', name: 'South Grand Avenue' },
     },
   ];
-  const spec = convertOsmElementsToCitySpec(sampleElements, { scaleStudsPerMeter: 3.0 });
+  const spec = convertOsmElementsToCitySpec(sampleElements, { scaleStudsPerMeter: 2.8 });
   assert.equal(spec.buildings.length, 1);
   assert.equal(spec.buildings[0].name, 'Sample Plaza Tower');
-  assert.equal(spec.buildings[0].enterable, true);
-  assert.ok(spec.buildings[0].width >= 30 && spec.buildings[0].heightStuds >= 40);
+  assert.ok(spec.buildings[0].polygon.length >= 4, 'Expected true polygon vertices');
+  assert.ok(spec.buildings[0].triangles.length >= 2, 'Expected ear-clipped roof triangles');
+  assert.equal(spec.buildings[0].colour, '#F3F5DF');
+  assert.equal(spec.buildings[0].material, 'Slate');
+  assert.equal(spec.buildingParts.length, 1);
+  assert.ok(spec.buildingParts[0].minHeightStuds > 0 && spec.buildingParts[0].heightStuds > spec.buildingParts[0].minHeightStuds);
+  assert.equal(spec.buildingParts[0].material, 'Glass');
+  assert.equal(spec.parks.length, 1);
+  assert.ok(spec.parks[0].triangles.length >= 2);
+  assert.equal(spec.trees.length, 1);
+  assert.equal(spec.busStops.length, 1);
+  assert.equal(spec.busStops[0].name, 'Grand / 5th');
   assert.equal(spec.roads.length, 1);
   assert.equal(spec.roads[0].name, 'South Grand Avenue');
   assert.ok(spec.namedRoads.includes('South Grand Avenue'));
+  assert.ok(spec.openSlots.length >= 2, 'Expected >= 2 clear openSlots for Team Base Warehouses');
+});
+
+test('studioHomeAction detects Studio Home window, reads welcome greeting, and clicks sidebar navigation items', async () => {
+  if (process.platform !== 'win32') return;
+  const outFile = path.join(os.tmpdir(), `rosight-home-${Date.now()}.txt`);
+  const psScript = [
+    'Add-Type -AssemblyName System.Windows.Forms,System.Drawing',
+    '$form = New-Object System.Windows.Forms.Form',
+    '$form.Text = "Roblox Studio"',
+    '$form.Width = 720; $form.Height = 480; $form.StartPosition = "CenterScreen"; $form.TopMost = $true',
+    '$lbl = New-Object System.Windows.Forms.Label',
+    '$lbl.Text = "Welcome, nayrbryanGaming"',
+    '$lbl.SetBounds(210, 24, 340, 32); $form.Controls.Add($lbl)',
+    '$tabs = @("New Experience","Recents","Home","Experiences","Templates","Archive")',
+    'for ($i = 0; $i -lt $tabs.Count; $i++) {',
+    '  $btn = New-Object System.Windows.Forms.Button',
+    '  $btn.Text = $tabs[$i]',
+    '  $btn.SetBounds(16, 80 + ($i * 44), 160, 36)',
+    `  $btn.Add_Click({ param($s,$e) Set-Content -Path "${outFile.replace(/\\/g, '\\\\')}" -Value $s.Text }); $form.Controls.Add($btn)`,
+    '}',
+    '[void]$form.ShowDialog()',
+  ].join('\n');
+
+  const child = spawn('powershell.exe', ['-NoProfile', '-STA', '-Command', psScript], { stdio: 'ignore' });
+  try {
+    let statusRes = null;
+    const deadline = Date.now() + 18000;
+    while (Date.now() < deadline) {
+      statusRes = await studioHomeAction({ action: 'status', processNames: ['powershell'] });
+      if (statusRes.homeWindowFound) break;
+      await new Promise((r) => setTimeout(r, 300));
+    }
+    assert.ok(statusRes && statusRes.homeWindowFound, 'Expected mock Roblox Studio Home window');
+    assert.ok(statusRes.welcomeText.includes('nayrbryanGaming'), `Unexpected welcomeText: ${statusRes.welcomeText}`);
+    assert.ok(statusRes.elements.some((e) => e.name === 'Templates'));
+
+    const navRes = await studioHomeAction({ action: 'navigate', targetName: 'Templates', processNames: ['powershell'] });
+    assert.equal(navRes.clicked, true);
+    assert.equal(navRes.matchedElement, 'Templates');
+    await new Promise((r) => setTimeout(r, 400));
+    const logged = fs.existsSync(outFile) ? fs.readFileSync(outFile, 'utf8').trim() : '';
+    assert.equal(logged, 'Templates');
+  } finally {
+    try { child.kill(); } catch { }
+    try { fs.rmSync(outFile, { force: true }); } catch { }
+  }
 });

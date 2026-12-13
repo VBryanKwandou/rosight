@@ -35,6 +35,7 @@ export const TOOL_DEFINITIONS = [
       region: z.enum(['full', 'viewport_area', 'explorer_area', 'output_area']).optional().default('full'),
       maxWidth: z.number().int().min(320).max(3840).optional().default(1440),
       includePopups: z.boolean().optional().default(false).describe('Capture desktop region including floating Qt modal popups'),
+      windowTarget: z.string().optional().default('auto').describe('Window filter: "auto", "home" (Start/Home page), "editor", or title substring'),
       saveToPath: z.string().optional().describe('Optional local file path to save the PNG'),
     }),
   },
@@ -838,6 +839,19 @@ export const TOOL_DEFINITIONS = [
       scaleStudsPerMeter: z.number().min(0.5).max(8).optional().default(3.0),
       maxBuildings: z.number().int().min(5).max(80).optional().default(56),
       saveSnapshotPath: z.string().optional(),
+      dryRun: z.boolean().optional().default(false),
+    }),
+  },
+  {
+    name: 'studio_home_control',
+    description:
+      'Controls and reads the Roblox Studio Start/Home window ("Welcome, <user>", sidebar tabs New Experience / Recents / Home / Experiences / Templates / Archive, template cards, and recent experiences) even when no place file is open.',
+    schema: z.object({
+      action: z
+        .enum(['status', 'open_home', 'list_windows', 'navigate', 'click_element', 'open_template', 'open_recent'])
+        .optional()
+        .default('status'),
+      targetName: z.string().optional().default('').describe('Target sidebar tab, template name, or UI element label'),
       dryRun: z.boolean().optional().default(false),
     }),
   },

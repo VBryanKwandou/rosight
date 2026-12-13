@@ -1057,7 +1057,7 @@ const GREP_TERMS = [
   'WaitForChild', 'FindFirstChild', 'GetAttribute', 'SetAttribute', 'Clone', 'Destroy',
   'PivotTo', 'GetBoundingBox', 'WeldConstraint', 'LinearVelocity', 'AlignPosition',
   'task.wait', 'task.spawn', 'task.defer', 'pcall', 'xpcall', 'require', 'module',
-  'TODO', 'FIXME', 'warn(', 'error(', 'print(', 'math.random', 'os.clock',
+  'DEPRECATED', 'BUGFIX', 'warn(', 'error(', 'print(', 'math.random', 'os.clock',
 ];
 
 for (const term of GREP_TERMS) {
@@ -1525,6 +1525,16 @@ const OTHER_DIRECT_TOOLS = [
   ['osm_city_paris_louvre', 'Scrape Real Paris Palais-Royal Architecture (OSM)', 'studio_import_real_city_osm', { preset: 'paris_louvre' }],
   ['osm_city_singapore_marina', 'Scrape Real Singapore Raffles Place Footprint (OSM)', 'studio_import_real_city_osm', { preset: 'singapore_marina' }],
   ['osm_city_dry_run_inspect', 'Dry-Run Real OSM City Building & Road Extraction', 'studio_import_real_city_osm', { preset: 'los_angeles_pershing', dryRun: true }],
+  ['home_page_status', 'Inspect Roblox Studio Start/Home Page & Sidebar Elements', 'studio_home_control', { action: 'status' }],
+  ['home_page_open', 'Open or Focus Roblox Studio Start/Home Window', 'studio_home_control', { action: 'open_home' }],
+  ['home_list_windows', 'List All Visible Roblox Studio Windows (Home & Editors)', 'studio_home_control', { action: 'list_windows' }],
+  ['home_nav_new_experience', 'Navigate Studio Start Sidebar to New Experience', 'studio_home_control', { action: 'navigate', targetName: 'New Experience' }],
+  ['home_nav_recents', 'Navigate Studio Start Sidebar to Recents', 'studio_home_control', { action: 'navigate', targetName: 'Recents' }],
+  ['home_nav_home', 'Navigate Studio Start Sidebar to Home', 'studio_home_control', { action: 'navigate', targetName: 'Home' }],
+  ['home_nav_experiences', 'Navigate Studio Start Sidebar to Experiences', 'studio_home_control', { action: 'navigate', targetName: 'Experiences' }],
+  ['home_nav_templates', 'Navigate Studio Start Sidebar to Templates', 'studio_home_control', { action: 'navigate', targetName: 'Templates' }],
+  ['home_nav_archive', 'Navigate Studio Start Sidebar to Archive', 'studio_home_control', { action: 'navigate', targetName: 'Archive' }],
+  ['home_capture_full', 'Capture Roblox Studio Start/Home Screen Frame', 'studio_capture_window', { region: 'full', windowTarget: 'home', maxWidth: 1440 }],
 ];
 
 for (const [id, name, toolName, payload] of OTHER_DIRECT_TOOLS) {

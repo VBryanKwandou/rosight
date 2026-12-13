@@ -1,4 +1,5 @@
 import { execFile, spawn } from 'node:child_process';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -25,6 +26,7 @@ public static class RoSightWin32 {
   [DllImport("user32.dll")] public static extern bool EnumWindows(EnumWindowsProc lpEnumFunc, IntPtr lParam);
   [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint lpdwProcessId);
   [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr hWnd);
+  [DllImport("user32.dll")] public static extern bool IsHungAppWindow(IntPtr hWnd);
   [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr hWnd);
   [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd);
@@ -37,12 +39,45 @@ public static class RoSightWin32 {
     try { SetProcessDpiAwarenessContext((IntPtr)(-4)); } catch {}
   }
 
-  public static IntPtr FindStudioWindow() {
+  public static string ListStudioWindows() {
+    var procs = Process.GetProcessesByName("RobloxStudioBeta");
+    var pids = new System.Collections.Generic.HashSet<uint>();
+    foreach (var p in procs) pids.Add((uint)p.Id);
+    var sb = new System.Text.StringBuilder("[");
+    int count = 0;
+    EnumWindows((hWnd, lParam) => {
+      if (!IsWindowVisible(hWnd)) return true;
+      uint pid;
+      GetWindowThreadProcessId(hWnd, out pid);
+      if (!pids.Contains(pid)) return true;
+      if (IsHungAppWindow(hWnd)) return true;
+      string t = GetWindowTitle(hWnd);
+      if (string.IsNullOrWhiteSpace(t)) return true;
+      RECT r;
+      if (!GetWindowRect(hWnd, out r)) return true;
+      int w = Math.Max(0, r.Right - r.Left);
+      int h = Math.Max(0, r.Bottom - r.Top);
+      if (w < 400 || h < 300) return true;
+      bool isHome = string.Equals(t.Trim(), "Roblox Studio", StringComparison.OrdinalIgnoreCase);
+      if (count > 0) sb.Append(",");
+      sb.AppendFormat(
+        "{{\\"hwnd\\":\\"{0}\\",\\"pid\\":{1},\\"title\\":\\"{2}\\",\\"isHomePage\\":{3},\\"width\\":{4},\\"height\\":{5}}}",
+        hWnd.ToInt64(), pid, t.Replace("\\\\", "\\\\\\\\").Replace("\\"", "\\\\\\""), isHome ? "true" : "false", w, h
+      );
+      count++;
+      return true;
+    }, IntPtr.Zero);
+    sb.Append("]");
+    return sb.ToString();
+  }
+
+  public static IntPtr FindStudioWindow(string windowTarget) {
     var procs = Process.GetProcessesByName("RobloxStudioBeta");
     if (procs.Length == 0) return IntPtr.Zero;
     var pids = new System.Collections.Generic.HashSet<uint>();
     foreach (var p in procs) pids.Add((uint)p.Id);
 
+    string filter = string.IsNullOrWhiteSpace(windowTarget) ? "auto" : windowTarget.Trim();
     IntPtr best = IntPtr.Zero;
     long bestArea = 0;
 
@@ -51,27 +86,40 @@ public static class RoSightWin32 {
       uint pid;
       GetWindowThreadProcessId(hWnd, out pid);
       if (!pids.Contains(pid)) return true;
-      int titleLen = GetWindowTextLength(hWnd);
-      if (titleLen <= 0) return true;
+      if (IsHungAppWindow(hWnd)) return true;
+      string title = GetWindowTitle(hWnd);
+      if (string.IsNullOrWhiteSpace(title)) return true;
       RECT r;
       if (!GetWindowRect(hWnd, out r)) return true;
       long w = Math.Max(0, r.Right - r.Left);
       long h = Math.Max(0, r.Bottom - r.Top);
+      if (w < 400 || h < 300) return true;
+      bool isHome = string.Equals(title.Trim(), "Roblox Studio", StringComparison.OrdinalIgnoreCase);
+
+      if (string.Equals(filter, "home", StringComparison.OrdinalIgnoreCase)) {
+        if (!isHome) return true;
+      } else if (string.Equals(filter, "editor", StringComparison.OrdinalIgnoreCase)) {
+        if (isHome) return true;
+      } else if (!string.Equals(filter, "auto", StringComparison.OrdinalIgnoreCase)) {
+        if (title.IndexOf(filter, StringComparison.OrdinalIgnoreCase) < 0) return true;
+      }
+
       long area = w * h;
-      if (w >= 400 && h >= 300 && area > bestArea) {
+      if (area > bestArea) {
         bestArea = area;
         best = hWnd;
       }
       return true;
     }, IntPtr.Zero);
 
-    if (best == IntPtr.Zero && procs[0].MainWindowHandle != IntPtr.Zero) {
+    if (best == IntPtr.Zero && string.Equals(filter, "auto", StringComparison.OrdinalIgnoreCase) && procs[0].MainWindowHandle != IntPtr.Zero) {
       best = procs[0].MainWindowHandle;
     }
     return best;
   }
 
   public static string GetWindowTitle(IntPtr hWnd) {
+    if (IsHungAppWindow(hWnd)) return "";
     int len = GetWindowTextLength(hWnd);
     if (len <= 0) return "";
     var sb = new System.Text.StringBuilder(len + 2);
@@ -94,8 +142,8 @@ public static class RoSightWin32 {
     return samples > 0 && nonBlack < (samples / 15);
   }
 
-  public static string CaptureStudio(string region, int maxWidth, bool includePopups) {
-    IntPtr hWnd = FindStudioWindow();
+  public static string CaptureStudio(string region, int maxWidth, bool includePopups, string windowTarget) {
+    IntPtr hWnd = FindStudioWindow(windowTarget);
     if (hWnd == IntPtr.Zero) throw new Exception("NO_STUDIO_WINDOW");
 
     if (IsIconic(hWnd)) ShowWindow(hWnd, 9);
@@ -162,8 +210,8 @@ public static class RoSightWin32 {
     }
   }
 
-  public static bool FocusStudio() {
-    IntPtr hWnd = FindStudioWindow();
+  public static bool FocusStudio(string windowTarget) {
+    IntPtr hWnd = FindStudioWindow(windowTarget);
     if (hWnd == IntPtr.Zero) return false;
     if (IsIconic(hWnd)) ShowWindow(hWnd, 9);
     return SetForegroundWindow(hWnd);
@@ -174,15 +222,19 @@ public static class RoSightWin32 {
 function getHelperScriptPath() {
   const dir = path.join(os.tmpdir(), 'rosight-win32');
   fs.mkdirSync(dir, { recursive: true });
-  const scriptPath = path.join(dir, 'RoSightCapture.ps1');
   const scriptBody = [
-    'param([string]$Mode = "capture", [string]$Region = "full", [int]$MaxWidth = 1440, [bool]$IncludePopups = $false)',
+    'param([string]$Mode = "capture", [string]$Region = "full", [int]$MaxWidth = 1440, [bool]$IncludePopups = $false, [string]$WindowTarget = "auto")',
     `$src = @'\n${WIN32_CAPTURE_CSHARP}\n'@`,
     'Add-Type -TypeDefinition $src -ReferencedAssemblies System.Drawing,System.Windows.Forms -ErrorAction Stop',
-    'if ($Mode -eq "capture") { [RoSightWin32]::CaptureStudio($Region, $MaxWidth, $IncludePopups) }',
-    'elseif ($Mode -eq "focus") { $ok = [RoSightWin32]::FocusStudio(); Write-Output $ok }',
+    'if ($Mode -eq "capture") { [RoSightWin32]::CaptureStudio($Region, $MaxWidth, $IncludePopups, $WindowTarget) }',
+    'elseif ($Mode -eq "list_windows") { [RoSightWin32]::ListStudioWindows() }',
+    'elseif ($Mode -eq "focus") { $ok = [RoSightWin32]::FocusStudio($WindowTarget); Write-Output $ok }',
   ].join('\n');
-  fs.writeFileSync(scriptPath, scriptBody, 'utf8');
+  const hash8 = crypto.createHash('sha256').update(scriptBody).digest('hex').slice(0, 8);
+  const scriptPath = path.join(dir, `RoSightCapture-${hash8}.ps1`);
+  if (!fs.existsSync(scriptPath) || fs.readFileSync(scriptPath, 'utf8') !== scriptBody) {
+    fs.writeFileSync(scriptPath, scriptBody, 'utf8');
+  }
   return scriptPath;
 }
 
@@ -215,7 +267,7 @@ export function getRobloxPluginsDir() {
   return path.join(localAppData, 'Roblox', 'Plugins');
 }
 
-export async function captureStudioWindow({ region = 'full', maxWidth = 1440, includePopups = false, saveToPath } = {}) {
+export async function captureStudioWindow({ region = 'full', maxWidth = 1440, includePopups = false, windowTarget = 'auto', saveToPath } = {}) {
   if (process.platform !== 'win32') {
     throw new Error('Win32 Studio window capture is currently supported on Windows.');
   }
@@ -236,6 +288,8 @@ export async function captureStudioWindow({ region = 'full', maxWidth = 1440, in
       String(maxWidth),
       '-IncludePopups',
       includePopups ? '$true' : '$false',
+      '-WindowTarget',
+      String(windowTarget || 'auto'),
     ],
     { maxBuffer: 25 * 1024 * 1024, timeout: 15_000 }
   );
@@ -253,14 +307,27 @@ export async function captureStudioWindow({ region = 'full', maxWidth = 1440, in
   return parsed;
 }
 
-export async function focusStudioWindow() {
+export async function listStudioWindows() {
+  if (process.platform !== 'win32') {
+    return [];
+  }
+  const psScript = getHelperScriptPath();
+  const { stdout } = await execFileAsync(
+    'powershell.exe',
+    ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', psScript, '-Mode', 'list_windows'],
+    { timeout: 25_000 }
+  );
+  return JSON.parse(stdout.trim() || '[]');
+}
+
+export async function focusStudioWindow(windowTarget = 'auto') {
   if (process.platform !== 'win32') {
     return false;
   }
   const psScript = getHelperScriptPath();
   const { stdout } = await execFileAsync(
     'powershell.exe',
-    ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', psScript, '-Mode', 'focus'],
+    ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', psScript, '-Mode', 'focus', '-WindowTarget', String(windowTarget || 'auto')],
     { timeout: 8000 }
   );
   return stdout.trim().toLowerCase() === 'true';

@@ -297,6 +297,7 @@ public static class RoSightInput {
   [DllImport("user32.dll")] public static extern bool BringWindowToTop(IntPtr hWnd);
   [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr hWnd, uint Msg, IntPtr wParam, IntPtr lParam);
   [DllImport("user32.dll")] public static extern bool IsWindow(IntPtr hWnd);
+  [DllImport("user32.dll")] public static extern bool IsHungAppWindow(IntPtr hWnd);
 
   [ComImport]
   [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
@@ -424,6 +425,7 @@ public static class RoSightInput {
       uint pid;
       GetWindowThreadProcessId(hWnd, out pid);
       if (!pids.Contains(pid)) return true;
+      if (IsHungAppWindow(hWnd)) return true;
       int titleLen = GetWindowTextLength(hWnd);
       if (titleLen <= 0) return true;
       RECT r;
@@ -448,6 +450,7 @@ public static class RoSightInput {
   }
 
   public static string GetWindowTitle(IntPtr hWnd) {
+    if (IsHungAppWindow(hWnd)) return "";
     int len = GetWindowTextLength(hWnd);
     if (len <= 0) return "";
     var sb = new StringBuilder(len + 2);
@@ -768,6 +771,7 @@ public static class RoSightInput {
       uint pid;
       GetWindowThreadProcessId(hWnd, out pid);
       if (!pids.Contains(pid)) return true;
+      if (IsHungAppWindow(hWnd)) return true;
       string t = GetWindowTitle(hWnd);
       if (string.IsNullOrWhiteSpace(t)) return true;
       RECT r;
@@ -912,6 +916,179 @@ public static class RoSightInput {
       JsonEsc(mainTitle), dialogs.Count, dismissedSb.ToString()
     );
   }
+
+  public static string HomePageAction(string action, string targetName, string[] processNames, bool dryRunOnly) {
+    if (processNames == null || processNames.Length == 0) {
+      processNames = new string[] { "RobloxStudioBeta" };
+    }
+    int selfPid = Process.GetCurrentProcess().Id;
+    var pids = new HashSet<uint>();
+    foreach (string procName in processNames) {
+      if (string.IsNullOrWhiteSpace(procName)) continue;
+      foreach (var p in Process.GetProcessesByName(procName.Trim())) {
+        if (p.Id != selfPid) pids.Add((uint)p.Id);
+      }
+    }
+
+    IntPtr homeHwnd = IntPtr.Zero;
+    var winsSb = new StringBuilder("[");
+    int winCount = 0;
+    EnumWindows((hWnd, lParam) => {
+      if (!IsWindowVisible(hWnd)) return true;
+      uint pid;
+      GetWindowThreadProcessId(hWnd, out pid);
+      if (!pids.Contains(pid)) return true;
+      if (IsHungAppWindow(hWnd)) return true;
+      string title = GetWindowTitle(hWnd);
+      if (string.IsNullOrWhiteSpace(title)) return true;
+      RECT r;
+      if (!GetWindowRect(hWnd, out r)) return true;
+      int w = Math.Max(0, r.Right - r.Left);
+      int h = Math.Max(0, r.Bottom - r.Top);
+      if (w < 400 || h < 300) return true;
+      bool isHome = string.Equals(title.Trim(), "Roblox Studio", StringComparison.OrdinalIgnoreCase);
+      if (isHome && homeHwnd == IntPtr.Zero) homeHwnd = hWnd;
+      if (winCount > 0) winsSb.Append(",");
+      winsSb.AppendFormat("{{\\"hwnd\\":\\"{0}\\",\\"pid\\":{1},\\"title\\":\\"{2}\\",\\"isHomePage\\":{3},\\"width\\":{4},\\"height\\":{5}}}",
+        hWnd.ToInt64(), pid, JsonEsc(title), isHome ? "true" : "false", w, h);
+      winCount++;
+      return true;
+    }, IntPtr.Zero);
+    winsSb.Append("]");
+
+    if (homeHwnd == IntPtr.Zero) {
+      return String.Format(
+        "{{\\"ok\\":true,\\"homeWindowFound\\":false,\\"windows\\":{0},\\"action\\":\\"{1}\\",\\"clicked\\":false}}",
+        winsSb.ToString(), JsonEsc(action)
+      );
+    }
+
+    if (IsIconic(homeHwnd)) ShowWindow(homeHwnd, 9);
+    string welcomeText = "";
+    var uiItemsSb = new StringBuilder("[");
+    int uiCount = 0;
+    bool clicked = false;
+    string clickMethod = "none";
+    string matchedElement = "";
+
+    try {
+      var root = AutomationElement.FromHandle(homeHwnd);
+      if (root != null) {
+        var all = root.FindAll(TreeScope.Descendants, Condition.TrueCondition);
+        AutomationElement matchedEl = null;
+        string targetLower = (targetName ?? "").Trim().ToLowerInvariant();
+
+        for (int i = 0; i < all.Count; i++) {
+          var el = all[i];
+          string nm = "";
+          string ct = "";
+          try { nm = (el.Current.Name ?? "").Trim(); ct = el.Current.ControlType.ProgrammaticName ?? ""; } catch {}
+          if (string.IsNullOrEmpty(nm)) continue;
+          if (nm.IndexOf("Welcome", StringComparison.OrdinalIgnoreCase) >= 0 && string.IsNullOrEmpty(welcomeText)) {
+            welcomeText = nm;
+          }
+          if (ct.Contains("Button") || ct.Contains("ListItem") || ct.Contains("TabItem") || ct.Contains("Hyperlink") || ct.Contains("MenuItem") || ct.Contains("Text")) {
+            if (uiCount < 60) {
+              if (uiCount > 0) uiItemsSb.Append(",");
+              uiItemsSb.AppendFormat("{{\\"name\\":\\"{0}\\",\\"type\\":\\"{1}\\"}}", JsonEsc(nm), JsonEsc(ct.Replace("ControlType.", "")));
+              uiCount++;
+            }
+            if (!string.IsNullOrEmpty(targetLower) && matchedEl == null) {
+              if (string.Equals(nm, targetName.Trim(), StringComparison.OrdinalIgnoreCase) || nm.ToLowerInvariant().Contains(targetLower)) {
+                matchedEl = el;
+                matchedElement = nm;
+              }
+            }
+          }
+        }
+
+        if (!dryRunOnly && (action == "navigate" || action == "click_element" || action == "open_template" || action == "open_recent") && matchedEl != null) {
+          try { SetForegroundWindow(homeHwnd); Thread.Sleep(50); } catch {}
+          try {
+            int nh = matchedEl.Current.NativeWindowHandle;
+            if (nh != 0) {
+              PostMessage((IntPtr)nh, 0x00F5, IntPtr.Zero, IntPtr.Zero);
+              clicked = true;
+              clickMethod = "win32_bm_click";
+            }
+          } catch {}
+          if (!clicked) {
+            try {
+              object patObj;
+              if (matchedEl.TryGetCurrentPattern(InvokePattern.Pattern, out patObj)) {
+                var inv = (InvokePattern)patObj;
+                var invErr = new Exception[1];
+                var t = new Thread(new ThreadStart(() => {
+                  try { inv.Invoke(); } catch (Exception ex) { invErr[0] = ex; }
+                }));
+                t.SetApartmentState(ApartmentState.MTA);
+                t.Start();
+                bool joined = t.Join(1500);
+                if (joined && invErr[0] == null) {
+                  clicked = true;
+                  clickMethod = "uia_invoke";
+                }
+              }
+            } catch {}
+          }
+          if (!clicked) {
+            try {
+              var rc = matchedEl.Current.BoundingRectangle;
+              if (!rc.IsEmpty && rc.Width > 2 && rc.Height > 2) {
+                SetForegroundWindow(homeHwnd);
+                Thread.Sleep(40);
+                int cx = (int)Math.Round(rc.Left + rc.Width * 0.5);
+                int cy = (int)Math.Round(rc.Top + rc.Height * 0.5);
+                SendMouseAbs(cx, cy, MOUSEEVENTF_MOVE, 0);
+                Thread.Sleep(20);
+                SendMouseAbs(cx, cy, MOUSEEVENTF_LEFTDOWN, 0);
+                Thread.Sleep(25);
+                SendMouseAbs(cx, cy, MOUSEEVENTF_LEFTUP, 0);
+                clicked = true;
+                clickMethod = "uia_click";
+              }
+            } catch {}
+          }
+        }
+      }
+    } catch {}
+    uiItemsSb.Append("]");
+
+    // Normalized sidebar coordinate fallback for Qt WebEngine Studio Home navigation items
+    if (!dryRunOnly && !clicked && action == "navigate" && !string.IsNullOrEmpty(targetName)) {
+      var sidebarNy = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase) {
+        { "new experience", 0.355 },
+        { "recents", 0.44 },
+        { "home", 0.525 },
+        { "experiences", 0.61 },
+        { "templates", 0.695 },
+        { "archive", 0.78 },
+      };
+      double nyVal;
+      if (sidebarNy.TryGetValue(targetName.Trim(), out nyVal)) {
+        RECT hr;
+        if (GetWindowRect(homeHwnd, out hr)) {
+          SetForegroundWindow(homeHwnd);
+          Thread.Sleep(50);
+          int sx = hr.Left + (int)Math.Round(0.075 * Math.Max(1, hr.Right - hr.Left));
+          int sy = hr.Top + (int)Math.Round(nyVal * Math.Max(1, hr.Bottom - hr.Top));
+          SendMouseAbs(sx, sy, MOUSEEVENTF_MOVE, 0);
+          Thread.Sleep(20);
+          SendMouseAbs(sx, sy, MOUSEEVENTF_LEFTDOWN, 0);
+          Thread.Sleep(25);
+          SendMouseAbs(sx, sy, MOUSEEVENTF_LEFTUP, 0);
+          clicked = true;
+          clickMethod = "sidebar_coord_fallback";
+          matchedElement = targetName.Trim();
+        }
+      }
+    }
+
+    return String.Format(
+      "{{\\"ok\\":true,\\"homeWindowFound\\":true,\\"windows\\":{0},\\"welcomeText\\":\\"{1}\\",\\"elementsCount\\":{2},\\"elements\\":{3},\\"action\\":\\"{4}\\",\\"matchedElement\\":\\"{5}\\",\\"clicked\\":{6},\\"clickMethod\\":\\"{7}\\"}}",
+      winsSb.ToString(), JsonEsc(welcomeText), uiCount, uiItemsSb.ToString(), JsonEsc(action), JsonEsc(matchedElement), clicked ? "true" : "false", JsonEsc(clickMethod)
+    );
+  }
 }
 `;
 
@@ -920,10 +1097,11 @@ let cachedHash = null;
 
 function ensureInputHelperScript() {
   const scriptBody = [
-    'param([string]$PayloadJson = "")',
+    'param([string]$PayloadBase64 = "")',
     `$src = @'\n${WIN32_INPUT_CSHARP}\n'@`,
     'Add-Type -TypeDefinition $src -ReferencedAssemblies UIAutomationClient,UIAutomationTypes,WindowsBase -ErrorAction Stop',
-    '$req = if ($PayloadJson) { $PayloadJson | ConvertFrom-Json } else { [pscustomobject]@{} }',
+    '$jsonText = if ($PayloadBase64) { [System.Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($PayloadBase64)) } else { "{}" }',
+    '$req = $jsonText | ConvertFrom-Json',
     '$cmd = $req.cmd',
     'if ($cmd -eq "desktop_status") { [RoSightInput]::GetDesktopStatus() }',
     'elseif ($cmd -eq "ensure_desktop") { [RoSightInput]::EnsureDesktop([int]$req.desktopIndex) }',
@@ -936,7 +1114,7 @@ function ensureInputHelperScript() {
     '  }',
     '  $mods = @(); if ($req.modVks) { $mods = @($req.modVks | ForEach-Object { [int]$_ }) }',
     '  [RoSightInput]::PressCombo([int[]]$mods, [int]$req.primaryVk, [int]$req.holdMs, [int]$req.repeat)',
-    '  Write-Output "{\\"ok\\":true,\\"focused\\":true}"',
+    '  Write-Output \'{"ok":true,"focused":true}\'',
     '}',
     'elseif ($cmd -eq "sequence") {',
     '  if ($req.focusStudio) {',
@@ -953,7 +1131,7 @@ function ensureInputHelperScript() {
     '      Start-Sleep -Milliseconds ([int]$step.ms)',
     '    }',
     '  }',
-    '  Write-Output "{\\"ok\\":true}"',
+    '  Write-Output \'{"ok":true}\'',
     '}',
     'elseif ($cmd -eq "mouse") {',
     '  $mods = @(); if ($req.modVks) { $mods = @($req.modVks | ForEach-Object { [int]$_ }) }',
@@ -969,6 +1147,10 @@ function ensureInputHelperScript() {
     '  $pnames = @(); if ($req.processNames) { $pnames = @($req.processNames | ForEach-Object { [string]$_ }) }',
     '  [RoSightInput]::DismissDialogs([string[]]$btns, [bool]$req.closeFallback, [string[]]$pnames, [bool]$req.dryRunInspect)',
     '}',
+    'elseif ($cmd -eq "home_page_action") {',
+    '  $pnames = @(); if ($req.processNames) { $pnames = @($req.processNames | ForEach-Object { [string]$_ }) }',
+    '  [RoSightInput]::HomePageAction([string]$req.action, [string]$req.targetName, [string[]]$pnames, [bool]$req.dryRunInspect)',
+    '}',
   ].join('\n');
 
   const hash = crypto.createHash('sha256').update(scriptBody).digest('hex');
@@ -977,7 +1159,7 @@ function ensureInputHelperScript() {
   }
   const dir = path.join(os.tmpdir(), 'rosight-win32');
   fs.mkdirSync(dir, { recursive: true });
-  const scriptPath = path.join(dir, 'RoSightInput.ps1');
+  const scriptPath = path.join(dir, `RoSightInput-${hash.slice(0, 8)}.ps1`);
   const existing = fs.existsSync(scriptPath) ? fs.readFileSync(scriptPath, 'utf8') : null;
   if (existing !== scriptBody) {
     fs.writeFileSync(scriptPath, scriptBody, 'utf8');
@@ -987,15 +1169,15 @@ function ensureInputHelperScript() {
   return scriptPath;
 }
 
-async function runInputPs(payload, timeoutMs = 15_000) {
+async function runInputPs(payload, timeoutMs = 25_000) {
   if (process.platform !== 'win32') {
     throw new Error('Win32 desktop input automation is supported on Windows.');
   }
   const psScript = ensureInputHelperScript();
-  const jsonPayload = JSON.stringify(payload);
+  const b64Payload = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64');
   const { stdout, stderr } = await execFileAsync(
     'powershell.exe',
-    ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', psScript, '-PayloadJson', jsonPayload],
+    ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', psScript, '-PayloadBase64', b64Payload],
     { maxBuffer: 4 * 1024 * 1024, timeout: timeoutMs }
   );
   const raw = stdout.trim();
@@ -1273,5 +1455,41 @@ export async function dismissStudioDialogs({
     closeFallback: closeFallback !== false,
     processNames,
     dryRunInspect: Boolean(dryRunInspect),
+  });
+}
+
+/**
+ * Inspects or interacts with the Roblox Studio Start/Home window ("Roblox Studio",
+ * sidebar Home / New Experience / Recents / Experiences / Templates / Archive, welcome banner, and cards).
+ */
+export async function studioHomeAction({
+  action = 'status',
+  targetName = '',
+  processNames = ['RobloxStudioBeta'],
+  dryRun = false,
+} = {}) {
+  if (dryRun) {
+    return { ok: true, dryRun: true, action, targetName };
+  }
+  if (action === 'open_home') {
+    const statusBefore = await runInputPs({
+      cmd: 'home_page_action',
+      action: 'status',
+      targetName: '',
+      processNames,
+      dryRunInspect: false,
+    });
+    if (statusBefore.homeWindowFound) {
+      return { ...statusBefore, launchedNewHomeWindow: false };
+    }
+    const launched = await launchOrFocusStudio({});
+    return { ok: true, action: 'open_home', launchedNewHomeWindow: true, launch: launched };
+  }
+  return await runInputPs({
+    cmd: 'home_page_action',
+    action,
+    targetName,
+    processNames,
+    dryRunInspect: false,
   });
 }

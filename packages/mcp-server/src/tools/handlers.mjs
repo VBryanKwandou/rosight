@@ -2,8 +2,15 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { loopbackRequest } from '../bridge.mjs';
-import { dismissStudioDialogs, sendStudioKeySequence, sendStudioMouseAction, sendStudioShortcut, virtualDesktopAction } from '../desktop-input.mjs';
-import { captureStudioWindow, launchOrFocusStudio } from '../desktop-vision.mjs';
+import {
+  dismissStudioDialogs,
+  sendStudioKeySequence,
+  sendStudioMouseAction,
+  sendStudioShortcut,
+  studioHomeAction,
+  virtualDesktopAction,
+} from '../desktop-input.mjs';
+import { captureStudioWindow, launchOrFocusStudio, listStudioWindows } from '../desktop-vision.mjs';
 import { datastoreOps, publishPlace, universeOps, uploadAsset } from '../open-cloud.mjs';
 import { fetchRealCityOsm } from '../osm-city.mjs';
 import { rbxmxXmlToTree, writeRbxmxFile } from '../rbxmx.mjs';
@@ -110,6 +117,7 @@ export function createToolExecutor(bridge) {
           region: args.region || 'full',
           maxWidth: args.maxWidth || 1440,
           includePopups: Boolean(args.includePopups),
+          windowTarget: args.windowTarget || 'auto',
           saveToPath: args.saveToPath,
         });
         return imageAndTextResult([cap], {
@@ -537,6 +545,7 @@ export function createToolExecutor(bridge) {
           maxLon: args.maxLon,
           scaleStudsPerMeter: args.scaleStudsPerMeter,
           maxBuildings: args.maxBuildings,
+          maxBuildingParts: args.maxBuildingParts,
           saveSnapshotPath: args.saveSnapshotPath,
         });
         if (args.dryRun) {
@@ -547,7 +556,9 @@ export function createToolExecutor(bridge) {
             label: citySpec.label,
             stats: citySpec.stats,
             namedRoads: citySpec.namedRoads.slice(0, 12),
-            sampleBuildings: citySpec.buildings.slice(0, 8),
+            openSlots: citySpec.openSlots,
+            sampleBuildings: citySpec.buildings.slice(0, 6),
+            sampleBuildingParts: citySpec.buildingParts.slice(0, 6),
           });
         }
         return textResult({
@@ -556,9 +567,28 @@ export function createToolExecutor(bridge) {
           label: citySpec.label,
           stats: citySpec.stats,
           savedSnapshotPath: citySpec.savedSnapshotPath || null,
+          openSlots: citySpec.openSlots,
           buildings: citySpec.buildings,
-          roads: citySpec.roads.slice(0, 180),
+          buildingParts: citySpec.buildingParts,
+          parks: citySpec.parks,
+          trees: citySpec.trees,
+          busStops: citySpec.busStops,
+          roads: citySpec.roads.slice(0, 240),
         });
+      }
+
+      case 'studio_home_control': {
+        if (args.action === 'list_windows') {
+          const windows = await listStudioWindows();
+          return textResult({ ok: true, windowsCount: windows.length, windows });
+        }
+        return textResult(
+          await studioHomeAction({
+            action: args.action,
+            targetName: args.targetName,
+            dryRun: args.dryRun,
+          })
+        );
       }
 
       default:
