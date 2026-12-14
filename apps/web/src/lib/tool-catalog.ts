@@ -31,7 +31,7 @@ export const CATEGORY_LABELS: Record<ToolCategory, string> = {
   playtest: 'Playtest & Lifecycle',
   cloud: 'Export & Open Cloud',
   input: 'Keyboard, Mouse & Desktop',
-  catalog: '1,288+ Command Matrix',
+  catalog: '1,385+ Command Matrix',
 };
 
 export const TOOL_CATALOG: ToolCatalogEntry[] = [
@@ -678,6 +678,17 @@ export const TOOL_CATALOG: ToolCatalogEntry[] = [
     sampleArgs: { preferredButtons: ['Ignore', 'Dismiss', 'Cancel', 'Close'], dryRun: true },
   },
   {
+    name: 'studio_home_control',
+    category: 'input',
+    description: 'Lists every open Roblox Studio window (including Studio Home & Editor places) and inspects or clicks Start/Home sidebar tabs, welcome banners, and recent place cards.',
+    params: [
+      { name: 'action', type: '"list_windows" | "status" | "open_home" | "navigate" | "click_element"', required: true, description: 'Studio Home or window control action' },
+      { name: 'targetName', type: 'string', required: false, description: 'Sidebar tab or UI element label (e.g. "Home", "Templates", "Recents")' },
+      { name: 'dryRun', type: 'boolean', required: false, description: 'Preview action without clicking' },
+    ],
+    sampleArgs: { action: 'list_windows' },
+  },
+  {
     name: 'studio_inject_icon_block',
     category: 'catalog',
     description: 'Injects a real 3D voxel Icon Block Model (crown, star, heart, sword, shield, bolt, or custom matrix) with Neon parts, PointLight, BillboardGui, and spin controller.',
@@ -712,14 +723,14 @@ export const TOOL_CATALOG: ToolCatalogEntry[] = [
   {
     name: 'studio_import_real_city_osm',
     category: 'catalog',
-    description: 'Scrapes real-world building footprints, heights/levels, and road networks from OpenStreetMap API v0.6 for any GPS bbox or preset district (Los Angeles, Jakarta, Tokyo, NYC, etc.).',
+    description: 'Scrapes 1:1 multi-vertex building polygons, stepped building:part tiers, real parks, roads, trees, bus stops, and public Esri/EOX satellite tile references from OpenStreetMap API v0.6.',
     params: [
       { name: 'preset', type: '"los_angeles_pershing" | "jakarta_sudirman" | "tokyo_shibuya" | "nyc_midtown" | "miami_southbeach" | "london_soho" | "paris_louvre" | "singapore_marina"', required: false, description: 'Real-world city district preset' },
       { name: 'scaleStudsPerMeter', type: 'number', required: false, description: 'Meters-to-studs scale factor' },
       { name: 'maxBuildings', type: 'number', required: false, description: 'Maximum buildings to import' },
       { name: 'dryRun', type: 'boolean', required: false, description: 'Inspect OSM stats without writing scene' },
     ],
-    sampleArgs: { preset: 'los_angeles_pershing', scaleStudsPerMeter: 2.2, maxBuildings: 56, dryRun: true },
+    sampleArgs: { preset: 'los_angeles_pershing', scaleStudsPerMeter: 2.8, maxBuildings: 120, dryRun: true },
   },
 ];
 
@@ -731,14 +742,14 @@ export interface ExtendedDomainSummary {
   description: string;
 }
 
-export const EXTENDED_CATALOG_TOTAL = 1375;
+export const EXTENDED_CATALOG_TOTAL = 1385;
 export const SHORTCUTS_TOTAL = 315;
 
 export const EXTENDED_CATALOG_DOMAINS: ExtendedDomainSummary[] = [
   { id: 'shortcuts', label: 'Keyboard Shortcuts & Combos', count: 315, sampleToolId: 'shortcut_paste_into', description: 'Ctrl, Shift, Alt, Ctrl+Shift, Ctrl+Alt, Shift+Alt, F1-F12, and Camera WASD+QE bindings.' },
   { id: 'instances', label: 'Creatable Roblox Classes', count: 188, sampleToolId: 'create_part', description: 'Parts, Constraints, Lights, GUIs, Audio API nodes, TerrainDetails, and Controllers.' },
   { id: 'materials_terrain', label: 'Materials, PBR Swatches & Terrain', count: 163, sampleToolId: 'terrain_cylinder_basalt', description: '44 Enum.Material appliers, 93 Terrain voxel sculptors, and 26 PBR material swatches.' },
-  { id: 'workflow_cloud', label: 'OSM Real Cities, Injectors & Cloud', count: 146, sampleToolId: 'osm_city_los_angeles_pershing', description: 'Live OpenStreetMap Scraper, Desktop 2, Game/Icon/Anim Injectors, Modal Dismiss & Cloud.' },
+  { id: 'workflow_cloud', label: 'OSM Real Cities, Injectors & Cloud', count: 156, sampleToolId: 'osm_city_los_angeles_pershing', description: 'Live 1:1 OpenStreetMap Scraper, Esri Satellite Ref, Desktop 2, Home Control & Cloud.' },
   { id: 'luau_scripts', label: 'Luau Templates & Audits', count: 122, sampleToolId: 'script_create_leaderstats_currency', description: 'Modular Server/Client/Module scripts, live DataModel audits, and global script grep.' },
   { id: 'prefabs', label: '3D Architectural Prefabs', count: 120, sampleToolId: 'prefab_observatory_beacon_standard', description: 'Multi-part beacons, portals, towers, bridges, stairs, trees, and obby mechanics.' },
   { id: 'ui_hud', label: 'UI, HUD & SurfaceGui Builders', count: 88, sampleToolId: 'ui_telemetry_overlay_orange', description: 'ScreenGui, SurfaceGui, and BillboardGui layouts across 11 curated color palettes.' },

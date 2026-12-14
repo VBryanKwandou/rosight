@@ -582,10 +582,21 @@ export function convertOsmElementsToCitySpec(
   for (const s of selectedBuildings) delete s._aabb;
   for (const s of selectedParts) delete s._aabb;
 
+  const satelliteReference = buildSatelliteTileReference(
+    originLat - 0.0018,
+    originLon - 0.0021,
+    originLat + 0.0018,
+    originLon + 0.0021,
+    17,
+    originLat,
+    originLon
+  );
+
   return {
     source: 'OpenStreetMap API v0.6 / Overpass (1:1 Multi-Vertex Polygon + building:part)',
     origin: { lat: round2(originLat), lon: round2(originLon) },
     scaleStudsPerMeter,
+    satelliteReference,
     bounds: {
       minX: round2(safeMinX),
       maxX: round2(safeMaxX),
@@ -613,6 +624,47 @@ export function convertOsmElementsToCitySpec(
     trees,
     busStops,
     roads,
+  };
+}
+
+/**
+ * Converts WGS84 (lat, lon) to Web Mercator Slippy Map tile (x, y) at zoom z.
+ */
+export function latLonToTile(lat, lon, zoom = 17) {
+  const z = Math.max(0, Math.min(20, Math.floor(zoom)));
+  const n = 2 ** z;
+  const x = Math.max(0, Math.min(n - 1, Math.floor(((lon + 180) / 360) * n)));
+  const latRad = (Math.max(-85.05112878, Math.min(85.05112878, lat)) * Math.PI) / 180;
+  const y = Math.max(
+    0,
+    Math.min(n - 1, Math.floor(((1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2) * n))
+  );
+  return { z, x, y };
+}
+
+/**
+ * Builds public, API-key-free satellite imagery tile references (Esri World Imagery + EOX Sentinel-2).
+ */
+export function buildSatelliteTileReference(minLat, minLon, maxLat, maxLon, zoom = 17, centerLatOverride, centerLonOverride) {
+  const cLat = typeof centerLatOverride === 'number' ? centerLatOverride : (minLat + maxLat) * 0.5;
+  const cLon = typeof centerLonOverride === 'number' ? centerLonOverride : (minLon + maxLon) * 0.5;
+  const center = latLonToTile(cLat, cLon, zoom);
+  const esriTemplate = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
+  const eoxTemplate = 'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2020_3857/default/g/{z}/{y}/{x}.jpg';
+  const fill = (tpl, t) => tpl.replace('{z}', String(t.z)).replace('{y}', String(t.y)).replace('{x}', String(t.x));
+
+  return {
+    esriWorldImageryTemplate: esriTemplate,
+    eoxSentinel2Template: eoxTemplate,
+    centerTile: {
+      z: center.z,
+      x: center.x,
+      y: center.y,
+      esriUrl: fill(esriTemplate, center),
+      eoxUrl: fill(eoxTemplate, center),
+    },
+    bbox: { minLat: round2(minLat), minLon: round2(minLon), maxLat: round2(maxLat), maxLon: round2(maxLon) },
+    attribution: 'Tiles © Esri; Sentinel-2 cloudless © EOX; Map data © OpenStreetMap contributors',
   };
 }
 
@@ -653,6 +705,7 @@ export async function fetchRealCityOsm({
   });
   citySpec.preset = preset;
   citySpec.label = chosen.name;
+  citySpec.satelliteReference = buildSatelliteTileReference(sLat, wLon, nLat, eLon, 17);
 
   if (saveSnapshotPath) {
     const abs = path.resolve(saveSnapshotPath);

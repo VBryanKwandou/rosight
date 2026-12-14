@@ -5,6 +5,24 @@
     "lon": -118.25
   },
   "scaleStudsPerMeter": 2.8,
+  "satelliteReference": {
+    "esriWorldImageryTemplate": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+    "eoxSentinel2Template": "https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2020_3857/default/g/{z}/{y}/{x}.jpg",
+    "centerTile": {
+      "z": 17,
+      "x": 22481,
+      "y": 52337,
+      "esriUrl": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/17/52337/22481",
+      "eoxUrl": "https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2020_3857/default/g/17/52337/22481.jpg"
+    },
+    "bbox": {
+      "minLat": 34.05,
+      "minLon": -118.26,
+      "maxLat": 34.05,
+      "maxLon": -118.25
+    },
+    "attribution": "Tiles © Esri; Sentinel-2 cloudless © EOX; Map data © OpenStreetMap contributors"
+  },
   "bounds": {
     "minX": -675.89,
     "maxX": 729.15,
@@ -23399,18 +23417,7 @@
       "cz": 0.2,
       "length": 248.74,
       "width": 14,
-      "yawDeg": 37.7
-    },
-    {
-      "osmId": 902850666,
-      "name": "",
-      "highway": "service",
-      "isFootway": false,
-      "cx": -304.14,
-      "cz": -94.15,
-      "length": 33.67,
-      "width": 14,
-      "yawDeg": 37.73
+      "yawDeg": -142.3
     },
     {
       "osmId": 902850666,
@@ -23421,18 +23428,18 @@
       "cz": -79.85,
       "length": 24.26,
       "width": 14,
-      "yawDeg": 37.73
+      "yawDeg": -142.27
     },
     {
-      "osmId": 902850667,
+      "osmId": 902850666,
       "name": "",
       "highway": "service",
       "isFootway": false,
-      "cx": -72.51,
-      "cz": 84.88,
-      "length": 39.44,
+      "cx": -304.14,
+      "cz": -94.15,
+      "length": 33.67,
       "width": 14,
-      "yawDeg": 37.7
+      "yawDeg": -142.27
     },
     {
       "osmId": 902850667,
@@ -23443,7 +23450,18 @@
       "cz": 104.8,
       "length": 36.81,
       "width": 14,
-      "yawDeg": 37.81
+      "yawDeg": -142.19
+    },
+    {
+      "osmId": 902850667,
+      "name": "",
+      "highway": "service",
+      "isFootway": false,
+      "cx": -72.51,
+      "cz": 84.88,
+      "length": 39.44,
+      "width": 14,
+      "yawDeg": -142.3
     },
     {
       "osmId": 902850668,

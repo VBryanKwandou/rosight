@@ -389,6 +389,7 @@ test('convertOsmElementsToCitySpec transforms real OSM polygons, building:part t
   assert.equal(spec.roads[0].name, 'South Grand Avenue');
   assert.ok(spec.namedRoads.includes('South Grand Avenue'));
   assert.ok(spec.openSlots.length >= 2, 'Expected >= 2 clear openSlots for Team Base Warehouses');
+  assert.ok(spec.satelliteReference && spec.satelliteReference.centerTile.esriUrl.includes('server.arcgisonline.com'));
 });
 
 test('studioHomeAction detects Studio Home window, reads welcome greeting, and clicks sidebar navigation items', async () => {

@@ -130,7 +130,7 @@ export async function POST(request: Request) {
           {
             uri: 'rosight://catalog/summary',
             name: 'rosight-catalog-summary',
-            description: 'Category counts across all 1,375+ executable Studio actions.',
+            description: 'Category counts across all 1,385+ executable Studio actions.',
             mimeType: 'application/json',
           },
           {
@@ -178,7 +178,7 @@ export async function POST(request: Request) {
       receivedArguments: args,
       localBridgeUrl: 'http://127.0.0.1:44755/mcp',
       message:
-        'Validated against RoSight MCP v2.2 schema. Connect your local AI client via `rosight stdio` or `http://127.0.0.1:44755/mcp` to mutate a live Roblox Studio process.',
+        'Validated against RoSight MCP v2.4 schema. Connect your local AI client via `rosight stdio` or `http://127.0.0.1:44755/mcp` to mutate a live Roblox Studio process.',
     };
 
     if (def.name === 'studio_list_shortcuts') {
@@ -257,14 +257,28 @@ export async function POST(request: Request) {
       sandboxPayload = {
         ...sandboxPayload,
         preset: String(args.preset || 'los_angeles_pershing'),
-        source: 'OpenStreetMap API v0.6',
+        source: 'OpenStreetMap API v0.6 (1:1 Polygon + building:part)',
         sampleVerified: {
           nodesParsed: 1807,
           buildingsExtracted: 56,
-          enterableBuildings: 20,
-          roadSegments: 525,
-          landmarks: ['Gas Company Tower', 'Edison Building', 'Arcade Theatre', 'Metro 417 Resident Parking'],
+          buildingPartsExtracted: 27,
+          parksCount: 4,
+          treesCount: 24,
+          busStopsCount: 17,
+          roadSegments: 611,
+          landmarks: ['Los Angeles Public Library', 'Gas Company Tower', '611 Place', 'One Wilshire', 'PacMutual', 'AT&T Switching Center'],
+          satelliteReference: {
+            esriWorldImageryTemplate: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+            eoxSentinel2Template: 'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2020_3857/default/g/{z}/{y}/{x}.jpg',
+          },
         },
+      };
+    } else if (def.name === 'studio_home_control') {
+      sandboxPayload = {
+        ...sandboxPayload,
+        action: String(args.action || 'list_windows'),
+        targetName: String(args.targetName || ''),
+        capabilities: ['list_windows', 'status', 'open_home', 'navigate', 'click_element'],
       };
     }
 

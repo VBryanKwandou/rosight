@@ -222,11 +222,27 @@ public static class RoSightWin32 {
 function getHelperScriptPath() {
   const dir = path.join(os.tmpdir(), 'rosight-win32');
   fs.mkdirSync(dir, { recursive: true });
+  const srcHash8 = crypto.createHash('sha256').update(WIN32_CAPTURE_CSHARP).digest('hex').slice(0, 8);
+  const dllPath = path.join(dir, `RoSightWin32-${srcHash8}.dll`);
+  const psDll = dllPath.replace(/'/g, "''");
   const scriptBody = [
-    'param([string]$Mode = "capture", [string]$Region = "full", [int]$MaxWidth = 1440, [bool]$IncludePopups = $false, [string]$WindowTarget = "auto")',
-    `$src = @'\n${WIN32_CAPTURE_CSHARP}\n'@`,
-    'Add-Type -TypeDefinition $src -ReferencedAssemblies System.Drawing,System.Windows.Forms -ErrorAction Stop',
-    'if ($Mode -eq "capture") { [RoSightWin32]::CaptureStudio($Region, $MaxWidth, $IncludePopups, $WindowTarget) }',
+    'param([string]$Mode = "capture", [string]$Region = "full", [int]$MaxWidth = 1440, [int]$IncludePopups = 0, [string]$WindowTarget = "auto")',
+    `$dll = '${psDll}'`,
+    'if (Test-Path $dll) {',
+    '  Add-Type -Path $dll -ErrorAction Stop',
+    '} else {',
+    `  $src = @'\n${WIN32_CAPTURE_CSHARP}\n'@`,
+    '  $tmpDll = "$dll.$PID.tmp.dll"',
+    '  try {',
+    '    Add-Type -TypeDefinition $src -ReferencedAssemblies System.Drawing,System.Windows.Forms -OutputAssembly $tmpDll -ErrorAction Stop',
+    '    Move-Item -Path $tmpDll -Destination $dll -Force -ErrorAction SilentlyContinue',
+    '  } catch {',
+    '    if (Test-Path $tmpDll) { Remove-Item $tmpDll -Force -ErrorAction SilentlyContinue }',
+    '  }',
+    '  if (Test-Path $dll) { Add-Type -Path $dll -ErrorAction Stop }',
+    '  else { Add-Type -TypeDefinition $src -ReferencedAssemblies System.Drawing,System.Windows.Forms -ErrorAction Stop }',
+    '}',
+    'if ($Mode -eq "capture") { [RoSightWin32]::CaptureStudio($Region, $MaxWidth, ($IncludePopups -ne 0), $WindowTarget) }',
     'elseif ($Mode -eq "list_windows") { [RoSightWin32]::ListStudioWindows() }',
     'elseif ($Mode -eq "focus") { $ok = [RoSightWin32]::FocusStudio($WindowTarget); Write-Output $ok }',
   ].join('\n');
@@ -287,11 +303,11 @@ export async function captureStudioWindow({ region = 'full', maxWidth = 1440, in
       '-MaxWidth',
       String(maxWidth),
       '-IncludePopups',
-      includePopups ? '$true' : '$false',
+      includePopups ? '1' : '0',
       '-WindowTarget',
       String(windowTarget || 'auto'),
     ],
-    { maxBuffer: 25 * 1024 * 1024, timeout: 15_000 }
+    { maxBuffer: 25 * 1024 * 1024, timeout: 25_000 }
   );
   const raw = stdout.trim();
   if (!raw) {

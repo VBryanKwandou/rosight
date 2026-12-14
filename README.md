@@ -6,7 +6,7 @@ Live Showcase & Streamable HTTP MCP: https://rosight.vercel.app
 
 ## Capabilities
 
-- **61 Core MCP Tools + 1,375 Extended Studio Actions & 315 Keyboard Shortcuts** across 8 core categories and 10 extended domains: Vision & Spatial, Hierarchy & Selection, 3D World & Terrain, Script IDE & Luau, Playtest & Lifecycle, RBXMX Export & Open Cloud v1/v2, Win32 Keyboard/Mouse/Virtual Desktop 2/Overlay Dismissal (`studio_send_shortcut`, `studio_send_key_sequence`, `studio_mouse_action`, `studio_virtual_desktop`, `studio_list_shortcuts`, `studio_dismiss_overlays`), Deep IDE Inspection & Physics (`studio_settings_control`, `studio_visualization_modes`, `studio_deep_inspect`, `studio_physics_collision_groups`), Code-to-Game Injectors (`studio_inject_icon_block`, `studio_inject_animation`, `studio_inject_game_system`), and Live OpenStreetMap Real-City 3D Builder (`studio_import_real_city_osm`).
+- **62 Core MCP Tools + 1,385 Extended Studio Actions & 315 Keyboard Shortcuts** across 8 core categories and 10 extended domains: Vision & Spatial, Hierarchy & Selection, 3D World & Terrain, Script IDE & Luau, Playtest & Lifecycle, RBXMX Export & Open Cloud v1/v2, Win32 Keyboard/Mouse/Virtual Desktop 2/Home Control/Overlay Dismissal (`studio_send_shortcut`, `studio_send_key_sequence`, `studio_mouse_action`, `studio_virtual_desktop`, `studio_home_control`, `studio_list_shortcuts`, `studio_dismiss_overlays`), Deep IDE Inspection & Physics (`studio_settings_control`, `studio_visualization_modes`, `studio_deep_inspect`, `studio_physics_collision_groups`), Code-to-Game Injectors (`studio_inject_icon_block`, `studio_inject_animation`, `studio_inject_game_system`), and Live 1:1 OpenStreetMap Multi-Vertex Polygon + `building:part` + Public Esri/EOX Satellite Reference Builder (`studio_import_real_city_osm`).
 - **Dual-Layer Visual Perception**:
   - `studio_capture_viewport`: Captures raw PNG viewport buffers inside Roblox Studio via `StudioCaptureService:CaptureScreenshot()` (with automatic Win32 window capture fallback) and returns native MCP `image` blocks.
   - `studio_capture_window`: Captures the full Roblox Studio IDE desktop window (3D Viewport, Explorer, Properties, Output, Ribbon, RoSight telemetry widget) via Win32 `PrintWindow` / `CopyFromScreen`.
@@ -73,10 +73,11 @@ Then connect any HTTP-capable MCP client to `http://127.0.0.1:44755/mcp`.
 
 ## Repository Layout
 
-- `packages/mcp-server/`: MCP `stdio` + Streamable HTTP server, shared loopback broker, Win32 desktop vision & `SendInput`/Virtual Desktop 2 automation, 1,288+ extended command catalog, `.rbxmx` XML serializer/parser, Open Cloud v1/v2 client, and automated test suite.
-- `plugin/RoSight.lua`: Companion Roblox Studio plugin v2.0.0 with pure-Luau base64 buffer encoding, typed DataModel codec, align/array & UI builders, dockable telemetry widget, and HTTP long-poll runtime.
+- `packages/mcp-server/`: MCP `stdio` + Streamable HTTP server, shared loopback broker, Win32 desktop vision & `SendInput`/Virtual Desktop 2/Studio Home automation, 1,385 extended command catalog, 1:1 OpenStreetMap polygon + `building:part` + Esri/EOX satellite reference engine, `.rbxmx` XML serializer/parser, Open Cloud v1/v2 client, and automated test suite.
+- `plugin/RoSight.lua`: Companion Roblox Studio plugin v2.2.0 with pure-Luau base64 buffer encoding, typed DataModel codec, align/array & UI builders, dockable telemetry widget, and HTTP long-poll runtime.
 - `examples/rosight-sandbox.rbxlx`: Minimal editable starter place for instant calibration.
-- `apps/web/`: Next.js App Router showcase, interactive Three.js 3D Spatial Workbench, 52-tool playground, 315+ shortcut keycap lab, 1,288+ action domain explorer, multi-language UI (`EN` / `ID` / `JA`), and Streamable HTTP `/mcp` endpoint.
+- `examples/osm-la-1to1-arena.rbxlx`: True 1:1 Downtown Los Angeles OpenStreetMap multi-vertex polygon + `building:part` paintball arena with only the two custom Team Base Warehouses (`BlueTeam_BaseWarehouse`, `OrangeTeam_BaseWarehouse`).
+- `apps/web/`: Next.js App Router showcase, interactive Three.js 3D Spatial Workbench, 62-tool playground, 315+ shortcut keycap lab, 1,385-action domain explorer, multi-language UI (`EN` / `ID` / `JA`), and Streamable HTTP `/mcp` endpoint.
 
 ## Verification
 

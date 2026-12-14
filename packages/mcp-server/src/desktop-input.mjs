@@ -1096,10 +1096,29 @@ let cachedScriptPath = null;
 let cachedHash = null;
 
 function ensureInputHelperScript() {
+  const dir = path.join(os.tmpdir(), 'rosight-win32');
+  fs.mkdirSync(dir, { recursive: true });
+  const srcHash8 = crypto.createHash('sha256').update(WIN32_INPUT_CSHARP).digest('hex').slice(0, 8);
+  const dllPath = path.join(dir, `RoSightInput-${srcHash8}.dll`);
+  const psDll = dllPath.replace(/'/g, "''");
+
   const scriptBody = [
     'param([string]$PayloadBase64 = "")',
-    `$src = @'\n${WIN32_INPUT_CSHARP}\n'@`,
-    'Add-Type -TypeDefinition $src -ReferencedAssemblies UIAutomationClient,UIAutomationTypes,WindowsBase -ErrorAction Stop',
+    `$dll = '${psDll}'`,
+    'if (Test-Path $dll) {',
+    '  Add-Type -Path $dll -ErrorAction Stop',
+    '} else {',
+    `  $src = @'\n${WIN32_INPUT_CSHARP}\n'@`,
+    '  $tmpDll = "$dll.$PID.tmp.dll"',
+    '  try {',
+    '    Add-Type -TypeDefinition $src -ReferencedAssemblies UIAutomationClient,UIAutomationTypes,WindowsBase -OutputAssembly $tmpDll -ErrorAction Stop',
+    '    Move-Item -Path $tmpDll -Destination $dll -Force -ErrorAction SilentlyContinue',
+    '  } catch {',
+    '    if (Test-Path $tmpDll) { Remove-Item $tmpDll -Force -ErrorAction SilentlyContinue }',
+    '  }',
+    '  if (Test-Path $dll) { Add-Type -Path $dll -ErrorAction Stop }',
+    '  else { Add-Type -TypeDefinition $src -ReferencedAssemblies UIAutomationClient,UIAutomationTypes,WindowsBase -ErrorAction Stop }',
+    '}',
     '$jsonText = if ($PayloadBase64) { [System.Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($PayloadBase64)) } else { "{}" }',
     '$req = $jsonText | ConvertFrom-Json',
     '$cmd = $req.cmd',
@@ -1157,8 +1176,6 @@ function ensureInputHelperScript() {
   if (cachedScriptPath && cachedHash === hash && fs.existsSync(cachedScriptPath)) {
     return cachedScriptPath;
   }
-  const dir = path.join(os.tmpdir(), 'rosight-win32');
-  fs.mkdirSync(dir, { recursive: true });
   const scriptPath = path.join(dir, `RoSightInput-${hash.slice(0, 8)}.ps1`);
   const existing = fs.existsSync(scriptPath) ? fs.readFileSync(scriptPath, 'utf8') : null;
   if (existing !== scriptBody) {
