@@ -10,24 +10,24 @@ export function LiveProofPanel() {
 
   const verifiedChecks = [
     {
-      label: 'MCP Stdio Protocol (v2.4) — 6/6 Automated Tests Pass',
-      detail: '62 core tools, 1:1 OSM multi-vertex polygon + building:part converter, Studio Home control, Win32 modal responder, and RBXMX round-trip.',
+      label: 'MCP Stdio Protocol (v2.5) — 6/6 Automated Tests Pass',
+      detail: '62 core tools, 1:1 OSM multipolygon courtyards + Simple-3D building:part converter, Studio Home control, Win32 modal responder, and RBXMX round-trip.',
     },
     {
-      label: 'Live 1:1 Downtown LA OpenStreetMap + Esri Satellite Reference',
-      detail: '56 multi-vertex buildings, 27 stepped building:part tiers, 4 parks (Pershing Square), 24 trees, 17 bus stops, 611 road segments, ONLY 2 custom Base Warehouses.',
+      label: 'Live 1:1 Downtown LA OpenStreetMap + Esri z=17 Roof Sampling',
+      detail: '105 buildings (5 multipolygon courtyards), 44 building:part tiers, 12 parks, 10 fountains/pools, 8 parking lots, 95 crossings, 88 Esri-sampled roofs, ONLY 2 Base Warehouses.',
     },
     {
       label: '50 / 50 Automated 1:1 Geometry & Overlap Audit',
-      detail: '83 / 83 multi-vertex polygon & ear-clipped WedgePart roof structures, zero OBB distortion, zero building overlaps on BlueTeam and OrangeTeam Base Warehouses.',
+      detail: '140 Studio building models (Millennium Biltmore courtyards, LA Library 4-tier pyramid, 8 helipads, Pershing Square Bell Tower), zero warehouse overlap via GetPartBoundsInBox.',
     },
     {
-      label: 'Live Play Solo Human-Player QA (Studio 0.750 — 0 Luau Errors)',
-      detail: 'Verified Crouch C, Paint Color Q, Mode M, ADS + 4x LMB (20/24 ammo, 8 paint splats), Reload R (24/24), 12 bots, 12 radar dots, and zero HUD overlap.',
+      label: 'Live Play Solo Human-Player QA (Studio — 0 Luau Errors)',
+      detail: 'Verified Crouch C (-1.45 camera offset), Paint Color Q (Mint), Mode M (Solo vs All), 4x LMB (20/24 ammo + live splat), Reload R (24/24), 12 bots, and zero HUD overlap.',
     },
     {
       label: '1,385 Extended Actions, 315 Shortcuts & Desktop 2 / Studio Home Control',
-      detail: 'Verified studio_home_control, Alt+Shift+P shortcut dispatch, 7.24 MB RBXMX export, and real-time shared-broker telemetry.',
+      detail: 'Verified studio_home_control, Alt+Shift+P shortcut dispatch, 35.0 MB RBXMX export, and real-time shared-broker telemetry.',
     },
   ];
 
@@ -144,17 +144,17 @@ export function LiveProofPanel() {
           <div className="min-w-0 overflow-hidden rounded-xl border border-[var(--border-strong)] bg-[var(--card)] p-4">
             <div className="mb-3 flex items-center justify-between border-b border-[var(--border)] pb-2">
               <span className="font-mono text-xs font-semibold text-[var(--foreground)]">
-                1:1 Downtown LA City Skyline (Multi-Vertex OSM + building:part)
+                1:1 Downtown LA City Skyline (Multipolygon + Simple-3D OSM)
               </span>
-              <span className="font-mono text-[10px] text-[var(--connected)]">LIVE STUDIO 0.750</span>
+              <span className="font-mono text-[10px] text-[var(--connected)]">LIVE STUDIO v2.5</span>
             </div>
             <img
               src="/evidence/studio-paintball-city.png"
-              alt="Live Roblox Studio 1:1 Downtown Los Angeles Multi-Vertex OSM Polygon Skyline"
+              alt="Live Roblox Studio 1:1 Downtown Los Angeles Multipolygon and Stepped building:part Skyline"
               className="w-full rounded-lg border border-[var(--border)] object-cover"
             />
             <p className="mt-2.5 text-xs text-[var(--muted-foreground)]">
-              56 real multi-vertex buildings, 27 stepped building:part tiers, ear-clipped WedgePart roofs, Pershing Square, and 611 real LA road segments.
+              105 buildings (5 multipolygon courtyards incl. Millennium Biltmore), 44 building:part tiers, LA Library pyramid, 8 helipads, Pershing Square Bell Tower &amp; fountain.
             </p>
           </div>
 
@@ -178,17 +178,17 @@ export function LiveProofPanel() {
           <div className="min-w-0 overflow-hidden rounded-xl border border-[var(--border-strong)] bg-[var(--card)] p-4">
             <div className="mb-3 flex items-center justify-between border-b border-[var(--border)] pb-2">
               <span className="font-mono text-xs font-semibold text-[var(--foreground)]">
-                Custom BlueTeam Base Warehouse Inside Real LA Parking Lot
+                Custom Team Base Warehouses Inside Real LA Lots
               </span>
               <span className="font-mono text-[10px] text-[var(--connected)]">ONLY 2 CUSTOM BASES</span>
             </div>
             <img
               src="/evidence/studio-game-injected.png"
-              alt="Custom BlueTeam_BaseWarehouse placed in verified Downtown LA open parking lot"
+              alt="Custom OrangeTeam_BaseWarehouse and BlueTeam_BaseWarehouse placed in verified Downtown LA clear lots"
               className="w-full rounded-lg border border-[var(--border)] object-cover"
             />
             <p className="mt-2.5 text-xs text-[var(--muted-foreground)]">
-              BlueTeam_BaseWarehouse and OrangeTeam_BaseWarehouse sit inside real open parking lots with 0 overlap on adjacent OSM towers.
+              OrangeTeam_BaseWarehouse and BlueTeam_BaseWarehouse placed on verified open lots with 0 overlap on adjacent OSM buildings.
             </p>
           </div>
 
@@ -205,7 +205,7 @@ export function LiveProofPanel() {
               className="w-full rounded-lg border border-[var(--border)] object-cover"
             />
             <p className="mt-2.5 text-xs text-[var(--muted-foreground)]">
-              Verified Play Solo in Studio 0.750: Crouch C (-1.45 camera offset), Color Q, Mode M, 20/24 shots fired, 12 radar bots, 0 Luau errors.
+              Verified Play Solo QA: Crouch C (-1.45 camera offset), Color Q (Mint), Mode M, 20/24 shots fired, Reload R (24/24), 12 bots, 0 Luau errors.
             </p>
           </div>
         </div>
@@ -231,16 +231,16 @@ export function LiveProofPanel() {
                 Zero-Fiction 1:1 Real-Map Alignment
               </h3>
               <p className="mt-2 text-xs leading-relaxed text-[var(--muted-foreground)]">
-                Every city block, diagonal avenue, park, tree, and bus stop in <code className="font-mono text-[var(--foreground)]">osm-la-1to1-arena.rbxlx</code> is derived strictly from OpenStreetMap vertex rings and cross-checked against Esri World Imagery tiles at <code className="font-mono text-[var(--foreground)]">34.0490, -118.2533</code>.
+                Every building courtyard, stepped skyscraper tier, fountain, park, tree, crosswalk, and parking lot in <code className="font-mono text-[var(--foreground)]">osm-la-1to1-arena.rbxlx</code> is derived from OpenStreetMap vertex rings and sampled directly from sunlit Esri World Imagery z=17 pixels at <code className="font-mono text-[var(--foreground)]">34.0490, -118.2533</code>.
               </p>
               <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
                 <div className="rounded-lg border border-[var(--border)] bg-[var(--background)] p-3">
-                  <div className="font-mono text-base font-bold text-[var(--foreground)]">56 + 27</div>
+                  <div className="font-mono text-base font-bold text-[var(--foreground)]">105 + 44</div>
                   <div className="text-[11px] text-[var(--muted-foreground)]">Buildings + building:part</div>
                 </div>
                 <div className="rounded-lg border border-[var(--border)] bg-[var(--background)] p-3">
-                  <div className="font-mono text-base font-bold text-[var(--foreground)]">4 + 24 + 17</div>
-                  <div className="text-[11px] text-[var(--muted-foreground)]">Parks + Trees + Bus Stops</div>
+                  <div className="font-mono text-base font-bold text-[var(--foreground)]">5 + 10 + 95</div>
+                  <div className="text-[11px] text-[var(--muted-foreground)]">Courtyards + Fountains + Crossings</div>
                 </div>
                 <div className="rounded-lg border border-[var(--border)] bg-[var(--background)] p-3">
                   <div className="font-mono text-base font-bold text-[var(--foreground)]">ONLY 2</div>

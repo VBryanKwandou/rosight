@@ -345,6 +345,27 @@ test('convertOsmElementsToCitySpec transforms real OSM polygons, building:part t
     { type: 'node', id: 14, lat: 34.0484, lon: -118.2537 },
     { type: 'node', id: 15, lat: 34.0486, lon: -118.2538, tags: { natural: 'tree', species: 'Washingtonia robusta' } },
     { type: 'node', id: 16, lat: 34.0487, lon: -118.2540, tags: { highway: 'bus_stop', name: 'Grand / 5th' } },
+    { type: 'node', id: 17, lat: 34.0489, lon: -118.2540, tags: { highway: 'crossing', crossing: 'zebra' } },
+    // Multipolygon courtyard building nodes (outer 100-103, inner hole 104-107)
+    { type: 'node', id: 100, lat: 34.0493, lon: -118.2548 },
+    { type: 'node', id: 101, lat: 34.0493, lon: -118.2542 },
+    { type: 'node', id: 102, lat: 34.0497, lon: -118.2542 },
+    { type: 'node', id: 103, lat: 34.0497, lon: -118.2548 },
+    { type: 'node', id: 104, lat: 34.0494, lon: -118.2546 },
+    { type: 'node', id: 105, lat: 34.0494, lon: -118.2544 },
+    { type: 'node', id: 106, lat: 34.0496, lon: -118.2544 },
+    { type: 'node', id: 107, lat: 34.0496, lon: -118.2546 },
+    { type: 'way', id: 3001, nodes: [100, 101, 102, 103, 100] },
+    { type: 'way', id: 3002, nodes: [104, 105, 106, 107, 104] },
+    {
+      type: 'relation',
+      id: 4001,
+      members: [
+        { type: 'way', ref: 3001, role: 'outer' },
+        { type: 'way', ref: 3002, role: 'inner' },
+      ],
+      tags: { type: 'multipolygon', building: 'hotel', name: 'Sample Courtyard Hotel', height: '48' },
+    },
     {
       type: 'way',
       id: 1001,
@@ -365,23 +386,33 @@ test('convertOsmElementsToCitySpec transforms real OSM polygons, building:part t
     },
     {
       type: 'way',
+      id: 1004,
+      nodes: [104, 105, 106, 107, 104],
+      tags: { amenity: 'fountain', name: 'Courtyard Fountain' },
+    },
+    {
+      type: 'way',
       id: 2001,
       nodes: [5, 6],
       tags: { highway: 'secondary', name: 'South Grand Avenue' },
     },
   ];
   const spec = convertOsmElementsToCitySpec(sampleElements, { scaleStudsPerMeter: 2.8 });
-  assert.equal(spec.buildings.length, 1);
-  assert.equal(spec.buildings[0].name, 'Sample Plaza Tower');
-  assert.ok(spec.buildings[0].polygon.length >= 4, 'Expected true polygon vertices');
-  assert.ok(spec.buildings[0].triangles.length >= 2, 'Expected ear-clipped roof triangles');
-  assert.equal(spec.buildings[0].colour, '#F3F5DF');
-  assert.equal(spec.buildings[0].material, 'Slate');
+  assert.equal(spec.buildings.length, 2);
+  const hotel = spec.buildings.find((b) => b.name === 'Sample Courtyard Hotel');
+  const tower = spec.buildings.find((b) => b.name === 'Sample Plaza Tower');
+  assert.ok(hotel && hotel.isMultipolygon && hotel.innerPolygons.length === 1, 'Expected multipolygon courtyard building with inner hole');
+  assert.ok(hotel.triangles.length >= 6, 'Expected punctured ear-clipped triangles around inner courtyard');
+  assert.ok(tower && tower.polygon.length >= 4, 'Expected true polygon vertices');
+  assert.equal(tower.colour, '#F3F5DF');
+  assert.equal(tower.material, 'Slate');
   assert.equal(spec.buildingParts.length, 1);
   assert.ok(spec.buildingParts[0].minHeightStuds > 0 && spec.buildingParts[0].heightStuds > spec.buildingParts[0].minHeightStuds);
   assert.equal(spec.buildingParts[0].material, 'Glass');
   assert.equal(spec.parks.length, 1);
   assert.ok(spec.parks[0].triangles.length >= 2);
+  assert.equal(spec.waterFeatures.length, 1);
+  assert.equal(spec.crossings.length, 1);
   assert.equal(spec.trees.length, 1);
   assert.equal(spec.busStops.length, 1);
   assert.equal(spec.busStops[0].name, 'Grand / 5th');

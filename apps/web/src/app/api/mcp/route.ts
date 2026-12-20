@@ -178,7 +178,7 @@ export async function POST(request: Request) {
       receivedArguments: args,
       localBridgeUrl: 'http://127.0.0.1:44755/mcp',
       message:
-        'Validated against RoSight MCP v2.4 schema. Connect your local AI client via `rosight stdio` or `http://127.0.0.1:44755/mcp` to mutate a live Roblox Studio process.',
+        'Validated against RoSight MCP v2.5 schema. Connect your local AI client via `rosight stdio` or `http://127.0.0.1:44755/mcp` to mutate a live Roblox Studio process.',
     };
 
     if (def.name === 'studio_list_shortcuts') {
@@ -257,16 +257,33 @@ export async function POST(request: Request) {
       sandboxPayload = {
         ...sandboxPayload,
         preset: String(args.preset || 'los_angeles_pershing'),
-        source: 'OpenStreetMap API v0.6 (1:1 Polygon + building:part)',
+        source: 'OpenStreetMap API v0.6 / Overpass (1:1 Multipolygon + Simple 3D building:part + Surface Layers)',
         sampleVerified: {
-          nodesParsed: 1807,
-          buildingsExtracted: 56,
-          buildingPartsExtracted: 27,
-          parksCount: 4,
-          treesCount: 24,
-          busStopsCount: 17,
-          roadSegments: 611,
-          landmarks: ['Los Angeles Public Library', 'Gas Company Tower', '611 Place', 'One Wilshire', 'PacMutual', 'AT&T Switching Center'],
+          nodesParsed: 3003,
+          buildingsExtracted: 105,
+          multipolygonCourtyards: 5,
+          buildingPartsExtracted: 44,
+          parksCount: 12,
+          plazasCount: 1,
+          parkingLotsCount: 8,
+          waterFeaturesCount: 10,
+          crossingsCount: 95,
+          treesCount: 40,
+          busStopsCount: 22,
+          roadSegments: 975,
+          esriSampledRoofs: 88,
+          landmarks: [
+            'Millennium Biltmore Hotel',
+            'Los Angeles Public Library',
+            'U.S. Bank Tower',
+            'Gas Company Tower',
+            'Two California Plaza',
+            'Pershing Square Bell Tower',
+            'PacMutual',
+            'One Wilshire',
+            '611 Place',
+            'AT&T Switching Center',
+          ],
           satelliteReference: {
             esriWorldImageryTemplate: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
             eoxSentinel2Template: 'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2020_3857/default/g/{z}/{y}/{x}.jpg',

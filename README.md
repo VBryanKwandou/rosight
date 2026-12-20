@@ -76,7 +76,7 @@ Then connect any HTTP-capable MCP client to `http://127.0.0.1:44755/mcp`.
 - `packages/mcp-server/`: MCP `stdio` + Streamable HTTP server, shared loopback broker, Win32 desktop vision & `SendInput`/Virtual Desktop 2/Studio Home automation, 1,385 extended command catalog, 1:1 OpenStreetMap polygon + `building:part` + Esri/EOX satellite reference engine, `.rbxmx` XML serializer/parser, Open Cloud v1/v2 client, and automated test suite.
 - `plugin/RoSight.lua`: Companion Roblox Studio plugin v2.2.0 with pure-Luau base64 buffer encoding, typed DataModel codec, align/array & UI builders, dockable telemetry widget, and HTTP long-poll runtime.
 - `examples/rosight-sandbox.rbxlx`: Minimal editable starter place for instant calibration.
-- `examples/osm-la-1to1-arena.rbxlx`: True 1:1 Downtown Los Angeles OpenStreetMap multi-vertex polygon + `building:part` paintball arena with only the two custom Team Base Warehouses (`BlueTeam_BaseWarehouse`, `OrangeTeam_BaseWarehouse`).
+- `examples/osm-la-1to1-arena.rbxlx`: True 1:1 Downtown Los Angeles OpenStreetMap multipolygon courtyard + Simple-3D `building:part` + Esri z=17 sampled paintball arena with only the two custom Team Base Warehouses (`BlueTeam_BaseWarehouse`, `OrangeTeam_BaseWarehouse`).
 - `apps/web/`: Next.js App Router showcase, interactive Three.js 3D Spatial Workbench, 62-tool playground, 315+ shortcut keycap lab, 1,385-action domain explorer, multi-language UI (`EN` / `ID` / `JA`), and Streamable HTTP `/mcp` endpoint.
 
 ## Verification

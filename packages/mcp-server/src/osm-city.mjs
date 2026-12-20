@@ -4,10 +4,10 @@ import path from 'node:path';
 export const OSM_CITY_PRESETS = {
   los_angeles_pershing: {
     name: 'Downtown Los Angeles (Pershing Square & Bunker Hill)',
-    minLat: 34.0472,
-    minLon: -118.2555,
-    maxLat: 34.0508,
-    maxLon: -118.2512,
+    minLat: 34.0468,
+    minLon: -118.2562,
+    maxLat: 34.0512,
+    maxLon: -118.2504,
   },
   jakarta_sudirman: {
     name: 'Jakarta Sudirman CBD (Bundaran HI)',
@@ -87,22 +87,27 @@ const OSM_COLOR_NAMES = {
 };
 
 /**
- * Normalizes OSM building:colour / roof:colour strings (#RRGGBB, #RGB, or color names) into #RRGGBB.
+ * Normalizes OSM building:colour / roof:colour strings (#RRGGBB, #RGB, color names, or semicolon lists) into #RRGGBB.
  */
 export function normalizeOsmColor(raw) {
   if (!raw || typeof raw !== 'string') return null;
-  const trimmed = raw.trim().toLowerCase();
-  if (/^#[0-9a-f]{6}$/i.test(trimmed)) {
-    return trimmed.toUpperCase();
-  }
-  if (/^#[0-9a-f]{3}$/i.test(trimmed)) {
-    const r = trimmed[1];
-    const g = trimmed[2];
-    const b = trimmed[3];
-    return `#${r}${r}${g}${g}${b}${b}`.toUpperCase();
-  }
-  if (OSM_COLOR_NAMES[trimmed]) {
-    return OSM_COLOR_NAMES[trimmed];
+  const parts = raw
+    .split(/[;,]/)
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean);
+  for (const trimmed of parts) {
+    if (/^#[0-9a-f]{6}$/i.test(trimmed)) {
+      return trimmed.toUpperCase();
+    }
+    if (/^#[0-9a-f]{3}$/i.test(trimmed)) {
+      const r = trimmed[1];
+      const g = trimmed[2];
+      const b = trimmed[3];
+      return `#${r}${r}${g}${g}${b}${b}`.toUpperCase();
+    }
+    if (OSM_COLOR_NAMES[trimmed]) {
+      return OSM_COLOR_NAMES[trimmed];
+    }
   }
   return null;
 }
@@ -156,6 +161,116 @@ export function signedArea2D(ring) {
 export function ensureCCW(ring) {
   if (!Array.isArray(ring) || ring.length < 3) return ring || [];
   return signedArea2D(ring) < 0 ? [...ring].reverse() : [...ring];
+}
+
+export function ensureCW(ring) {
+  if (!Array.isArray(ring) || ring.length < 3) return ring || [];
+  return signedArea2D(ring) > 0 ? [...ring].reverse() : [...ring];
+}
+
+export function pointInPolygon2D(pt, ring) {
+  if (!Array.isArray(ring) || ring.length < 3) return false;
+  const [px, pz] = pt;
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, zi] = ring[i];
+    const [xj, zj] = ring[j];
+    const intersect = zi > pz !== zj > pz && px < ((xj - xi) * (pz - zi)) / (zj - zi + 1e-12) + xi;
+    if (intersect) inside = !inside;
+  }
+  return inside;
+}
+
+/**
+ * Merges an outer CCW ring with one or more CW inner courtyard holes using deterministic bridge edges
+ * so ear-clipping triangulates only the solid frame while leaving interior courtyards open.
+ */
+export function cutPolygonHoles(outerRing, innerRings = []) {
+  let outer = ensureCCW(dedupePolygon(outerRing));
+  if (outer.length < 3 || !Array.isArray(innerRings) || innerRings.length === 0) return outer;
+
+  const holes = innerRings
+    .map((h) => ensureCW(dedupePolygon(h)))
+    .filter((h) => h.length >= 3)
+    .map((h) => {
+      let maxIdx = 0;
+      for (let i = 1; i < h.length; i++) {
+        if (h[i][0] > h[maxIdx][0]) maxIdx = i;
+      }
+      return { ring: h, maxIdx, maxX: h[maxIdx][0] };
+    })
+    .sort((a, b) => b.maxX - a.maxX);
+
+  for (const hole of holes) {
+    const hRing = hole.ring;
+    const M = hRing[hole.maxIdx];
+    const mx = M[0];
+    const mz = M[1];
+
+    let bestEdgeIdx = -1;
+    let bestRayX = Infinity;
+    for (let i = 0; i < outer.length; i++) {
+      const a = outer[i];
+      const b = outer[(i + 1) % outer.length];
+      if ((a[1] > mz && b[1] > mz) || (a[1] < mz && b[1] < mz)) continue;
+      if (Math.abs(b[1] - a[1]) < 1e-9) continue;
+      const t = (mz - a[1]) / (b[1] - a[1]);
+      if (t < -1e-6 || t > 1 + 1e-6) continue;
+      const ix = a[0] + t * (b[0] - a[0]);
+      if (ix >= mx - 1e-6 && ix < bestRayX) {
+        bestRayX = ix;
+        bestEdgeIdx = i;
+      }
+    }
+
+    let bridgeIdx = 0;
+    if (bestEdgeIdx >= 0) {
+      const ea = outer[bestEdgeIdx];
+      const eb = outer[(bestEdgeIdx + 1) % outer.length];
+      const V = ea[0] >= eb[0] ? ea : eb;
+      let vIdx = ea[0] >= eb[0] ? bestEdgeIdx : (bestEdgeIdx + 1) % outer.length;
+      const I = [bestRayX, mz];
+      let bestDist = Infinity;
+      for (let i = 0; i < outer.length; i++) {
+        const P = outer[i];
+        if (P[0] < mx - 1e-6) continue;
+        if (pointInTriangle2D(P, M, I, V)) {
+          const d = Math.hypot(P[0] - mx, P[1] - mz);
+          if (d < bestDist) {
+            bestDist = d;
+            bridgeIdx = i;
+            vIdx = i;
+          }
+        }
+      }
+      bridgeIdx = vIdx;
+    } else {
+      let bestD = Infinity;
+      for (let i = 0; i < outer.length; i++) {
+        const d = Math.hypot(outer[i][0] - mx, outer[i][1] - mz);
+        if (d < bestD) {
+          bestD = d;
+          bridgeIdx = i;
+        }
+      }
+    }
+
+    const rotatedHole = [...hRing.slice(hole.maxIdx), ...hRing.slice(0, hole.maxIdx)];
+    outer = [
+      ...outer.slice(0, bridgeIdx + 1),
+      ...rotatedHole,
+      M,
+      outer[bridgeIdx],
+      ...outer.slice(bridgeIdx + 1),
+    ];
+  }
+
+  return outer;
+}
+
+export function triangulatePolygonWithHoles(outerRing, innerRings = []) {
+  const merged = cutPolygonHoles(outerRing, innerRings);
+  return earClipTriangulate(merged);
 }
 
 function cross2D(a, b, c) {
@@ -226,12 +341,138 @@ export function earClipTriangulate(ring) {
   return triangles;
 }
 
-function buildPolygonStructure(el, pts, scaleStudsPerMeter, isPart) {
-  const polygon = dedupePolygon(pts);
+function stitchWayRings(memberRefs, wayMap, project) {
+  const segments = [];
+  for (const m of memberRefs) {
+    const w = wayMap.get(m.ref);
+    if (!w || !Array.isArray(w.nodes) || w.nodes.length < 2) continue;
+    segments.push([...w.nodes]);
+  }
+  const rings = [];
+  while (segments.length > 0) {
+    let chain = segments.shift();
+    let changed = true;
+    while (changed && chain[0] !== chain[chain.length - 1]) {
+      changed = false;
+      const tail = chain[chain.length - 1];
+      for (let i = 0; i < segments.length; i++) {
+        const seg = segments[i];
+        if (seg[0] === tail) {
+          chain = [...chain, ...seg.slice(1)];
+          segments.splice(i, 1);
+          changed = true;
+          break;
+        }
+        if (seg[seg.length - 1] === tail) {
+          chain = [...chain, ...[...seg].reverse().slice(1)];
+          segments.splice(i, 1);
+          changed = true;
+          break;
+        }
+      }
+    }
+    const pts = [];
+    for (const nid of chain) {
+      const p = project(nid);
+      if (p) pts.push(p);
+    }
+    const clean = dedupePolygon(pts);
+    if (clean.length >= 3) rings.push(clean);
+  }
+  return rings;
+}
+
+function applyLandmarkSatelliteMetadata(item) {
+  const lower = String(item.name || '').toLowerCase();
+  const res = {
+    colour: item.colour,
+    roofColour: item.roofColour,
+    material: item.material,
+    roofShape: item.roofShape || 'flat',
+    hasHelipad: false,
+    facadesStyle: item.material === 'Glass' ? 'curtain_wall' : 'masonry',
+    minHeightStuds: item.minHeightStuds,
+    heightStuds: item.heightStuds,
+  };
+
+  if (lower.includes('millennium biltmore')) {
+    res.colour = res.colour || '#D8C0A2';
+    res.roofColour = res.roofColour || '#9E4B38';
+    res.material = 'Brick';
+    res.facadesStyle = 'historic_punched';
+    if (res.heightStuds < 85) res.heightStuds = 135;
+  } else if (lower.includes('pacmutual')) {
+    res.colour = res.colour || '#D9C8B2';
+    res.roofColour = res.roofColour || '#B85D43';
+    res.material = 'Slate';
+    res.facadesStyle = 'historic_punched';
+  } else if (lower.includes('los angeles public library')) {
+    res.colour = res.colour || '#E6DEC4';
+    res.roofColour = res.roofColour || '#C7744E';
+    res.material = 'Concrete';
+    if (res.heightStuds >= 90) {
+      res.roofShape = 'pyramidal';
+    }
+    res.facadesStyle = 'art_deco_ribs';
+  } else if (lower.includes('pershing square bell tower')) {
+    res.colour = '#7A549E';
+    res.roofColour = '#D99B38';
+    res.material = 'SmoothPlastic';
+    res.facadesStyle = 'campanile';
+  } else if (lower.includes('gas company tower')) {
+    res.colour = res.colour || '#3F5569';
+    res.roofColour = res.roofColour || '#566473';
+    res.material = 'Glass';
+    res.facadesStyle = 'curtain_wall';
+    res.hasHelipad = true;
+  } else if (lower.includes('u.s. bank tower') || lower.includes('us bank')) {
+    res.colour = res.colour || '#8E99A4';
+    res.roofColour = res.roofColour || '#B8BEC6';
+    res.material = 'Glass';
+    res.facadesStyle = 'curtain_wall';
+    res.hasHelipad = true;
+  } else if (lower.includes('two california plaza')) {
+    res.colour = res.colour || '#48525C';
+    res.roofColour = res.roofColour || '#5B626B';
+    res.material = 'Glass';
+    res.facadesStyle = 'curtain_wall';
+    res.hasHelipad = true;
+  } else if (lower.includes('one wilshire')) {
+    res.colour = res.colour || '#ECEED6';
+    res.roofColour = res.roofColour || '#CBD0CA';
+    res.material = 'Glass';
+    res.facadesStyle = 'ribbed_curtain';
+    res.hasHelipad = true;
+  } else if (lower.includes('611 place')) {
+    res.colour = res.colour || '#F3F5DF';
+    res.roofColour = res.roofColour || '#C9CCC2';
+    res.material = 'Concrete';
+    res.facadesStyle = 'ribbed_curtain';
+    res.hasHelipad = true;
+  } else if (lower.includes('at&t switching center')) {
+    res.colour = res.colour || '#B4B0A8';
+    res.roofColour = res.roofColour || '#7B8085';
+    res.material = 'Concrete';
+    res.facadesStyle = 'brutalist_ribs';
+    res.hasHelipad = true;
+  } else if (lower.includes('metro 417') || lower.includes('edison') || lower.includes('sb grand') || lower.includes('arcade') || lower.includes('trademark') || lower.includes('pershing square building')) {
+    res.colour = res.colour || '#DFD2BC';
+    res.roofColour = res.roofColour || '#B7AEA0';
+    res.material = 'Slate';
+    res.facadesStyle = 'historic_punched';
+  }
+
+  return res;
+}
+
+function buildPolygonStructure(el, pts, scaleStudsPerMeter, isPart, innerRings = []) {
+  const polygon = ensureCCW(dedupePolygon(pts));
   if (polygon.length < 3) return null;
 
-  const triangles = earClipTriangulate(polygon);
-  const absArea = Math.abs(signedArea2D(polygon));
+  const cleanInners = (innerRings || []).map((r) => ensureCW(dedupePolygon(r))).filter((r) => r.length >= 3);
+  const triangles = cleanInners.length > 0 ? triangulatePolygonWithHoles(polygon, cleanInners) : earClipTriangulate(polygon);
+  let absArea = Math.abs(signedArea2D(polygon));
+  for (const h of cleanInners) absArea = Math.max(4, absArea - Math.abs(signedArea2D(h)));
 
   // Longest-edge OBB metrics retained for framing/metadata alongside true polygon & triangles
   let longestLen = 0;
@@ -288,9 +529,9 @@ function buildPolygonStructure(el, pts, scaleStudsPerMeter, isPart) {
   } else if (Number.isFinite(rawLevels) && rawLevels >= 1) {
     heightStuds = rawLevels * 3.6 * scaleStudsPerMeter;
   } else {
-    heightStuds = (9 + ((el.id % 5) * 4.5)) * scaleStudsPerMeter;
+    heightStuds = (12 + ((el.id % 5) * 4.5)) * scaleStudsPerMeter;
   }
-  heightStuds = Math.max(10, Math.min(650, heightStuds));
+  heightStuds = Math.max(10, Math.min(920, heightStuds));
 
   let minHeightStuds = 0;
   if (Number.isFinite(rawMinHeightM) && rawMinHeightM > 0) {
@@ -303,10 +544,11 @@ function buildPolygonStructure(el, pts, scaleStudsPerMeter, isPart) {
   const colour = normalizeOsmColor(el.tags['building:colour'] || el.tags.colour);
   const roofColour = normalizeOsmColor(el.tags['roof:colour']);
   const material = normalizeOsmMaterial(el.tags['building:material'] || el.tags.material);
+  const roofShape = String(el.tags['roof:shape'] || 'flat').toLowerCase();
   const bType = String(isPart ? el.tags['building:part'] || 'part' : el.tags.building || 'yes');
   const bName = el.tags.name || el.tags['addr:housename'] || '';
 
-  return {
+  const baseObj = {
     osmId: el.id,
     name: bName,
     buildingType: bType,
@@ -323,11 +565,26 @@ function buildPolygonStructure(el, pts, scaleStudsPerMeter, isPart) {
     colour,
     roofColour,
     material,
+    roofShape,
     polygon,
+    innerPolygons: cleanInners,
     triangles,
     enterable: false,
+    hasParts: false,
+    omitOuterShell: false,
     _aabb: { minX: round2(bMinX), maxX: round2(bMaxX), minZ: round2(bMinZ), maxZ: round2(bMaxZ) },
   };
+
+  const curated = applyLandmarkSatelliteMetadata(baseObj);
+  baseObj.colour = curated.colour;
+  baseObj.roofColour = curated.roofColour;
+  baseObj.material = curated.material;
+  baseObj.roofShape = curated.roofShape;
+  baseObj.hasHelipad = curated.hasHelipad;
+  baseObj.facadesStyle = curated.facadesStyle;
+  baseObj.heightStuds = round2(curated.heightStuds);
+
+  return baseObj;
 }
 
 function pointClearOfBuildings(x, z, clearanceRadius, allStructures) {
@@ -347,19 +604,24 @@ function pointClearOfBuildings(x, z, clearanceRadius, allStructures) {
 
 /**
  * Converts OpenStreetMap `map.json` or Overpass API elements into true 1:1 Roblox Studio
- * world geometry (exact multi-vertex building & stepped building:part polygons + ear-clipped roof triangles + parks + real roads + trees + bus stops).
+ * world geometry (multipolygon courtyards + stepped Simple-3D building:part + parking lots + plazas + water features + crossings + parks + roads + trees + bus stops).
  */
 export function convertOsmElementsToCitySpec(
   elements,
-  { scaleStudsPerMeter = 2.8, maxBuildings = 120, maxBuildingParts = 120, enterableQuota = 20 } = {}
+  { scaleStudsPerMeter = 2.8, maxBuildings = 150, maxBuildingParts = 160, enterableQuota = 20 } = {}
 ) {
   const nodeMap = new Map();
+  const wayMap = new Map();
   const trees = [];
   const busStops = [];
+  const crossings = [];
+  const trafficSignals = [];
 
   for (const el of elements || []) {
     if (el.type === 'node' && typeof el.lat === 'number' && typeof el.lon === 'number') {
       nodeMap.set(el.id, { lat: el.lat, lon: el.lon, tags: el.tags || {} });
+    } else if (el.type === 'way' && Array.isArray(el.nodes)) {
+      wayMap.set(el.id, { id: el.id, nodes: el.nodes, tags: el.tags || {} });
     }
   }
 
@@ -376,26 +638,48 @@ export function convertOsmElementsToCitySpec(
   const metersPerDegLat = 111132.92;
   const metersPerDegLon = 111412.84 * Math.cos((originLat * Math.PI) / 180);
 
-  const project = (lat, lon) => ({
+  const projectLatLon = (lat, lon) => ({
     x: (lon - originLon) * metersPerDegLon * scaleStudsPerMeter,
     z: -(lat - originLat) * metersPerDegLat * scaleStudsPerMeter,
   });
 
+  const projectNodeId = (nid) => {
+    const n = nodeMap.get(nid);
+    return n ? projectLatLon(n.lat, n.lon) : null;
+  };
+
   for (const [nid, node] of nodeMap.entries()) {
     const t = node.tags || {};
     if (t.natural === 'tree') {
-      const p = project(node.lat, node.lon);
+      const p = projectLatLon(node.lat, node.lon);
       trees.push({
         osmId: nid,
         x: round2(p.x),
         z: round2(p.z),
+        lat: round2(node.lat * 10000) / 10000,
+        lon: round2(node.lon * 10000) / 10000,
         species: t.species || t.genus || t.leaf_type || 'palm_urban',
       });
     } else if (t.highway === 'bus_stop' || t.public_transport === 'platform') {
-      const p = project(node.lat, node.lon);
+      const p = projectLatLon(node.lat, node.lon);
       busStops.push({
         osmId: nid,
         name: t.name || t['gtfs:stop_id'] || 'Metro Bus Stop',
+        x: round2(p.x),
+        z: round2(p.z),
+      });
+    } else if (t.highway === 'crossing') {
+      const p = projectLatLon(node.lat, node.lon);
+      crossings.push({
+        osmId: nid,
+        crossingType: t.crossing || 'marked',
+        x: round2(p.x),
+        z: round2(p.z),
+      });
+    } else if (t.highway === 'traffic_signals') {
+      const p = projectLatLon(node.lat, node.lon);
+      trafficSignals.push({
+        osmId: nid,
         x: round2(p.x),
         z: round2(p.z),
       });
@@ -405,6 +689,9 @@ export function convertOsmElementsToCitySpec(
   const buildings = [];
   const buildingParts = [];
   const parks = [];
+  const plazas = [];
+  const parkingLots = [];
+  const waterFeatures = [];
   const roads = [];
   const parkingCandidates = [];
   const roadNames = new Set();
@@ -414,107 +701,204 @@ export function convertOsmElementsToCitySpec(
   let minZ = Infinity;
   let maxZ = -Infinity;
 
-  const PARK_LEISURE = new Set(['park', 'garden', 'pitch', 'playground']);
-  const PARK_LANDUSE = new Set(['grass', 'recreation_ground', 'plaza', 'meadow']);
+  const PARK_LEISURE = new Set(['park', 'garden', 'pitch', 'playground', 'dog_park']);
+  const PARK_LANDUSE = new Set(['grass', 'recreation_ground', 'meadow', 'forest']);
+
+  const recordBounds = (item) => {
+    minX = Math.min(minX, item._aabb.minX);
+    maxX = Math.max(maxX, item._aabb.maxX);
+    minZ = Math.min(minZ, item._aabb.minZ);
+    maxZ = Math.max(maxZ, item._aabb.maxZ);
+  };
+
+  const makeAreaItem = (el, pts, kind) => {
+    const polygon = ensureCCW(dedupePolygon(pts));
+    if (polygon.length < 3) return null;
+    const triangles = earClipTriangulate(polygon);
+    const area = Math.abs(signedArea2D(polygon));
+    let sx = 0;
+    let sz = 0;
+    for (const [px, pz] of polygon) {
+      sx += px;
+      sz += pz;
+    }
+    return {
+      osmId: el.id,
+      name: el.tags?.name || kind,
+      kind,
+      cx: round2(sx / polygon.length),
+      cz: round2(sz / polygon.length),
+      area: round2(area),
+      polygon,
+      triangles,
+    };
+  };
 
   for (const el of elements || []) {
-    if (el.type !== 'way' || !Array.isArray(el.nodes) || !el.tags) continue;
-    const pts = [];
-    for (const nid of el.nodes) {
-      const n = nodeMap.get(nid);
-      if (n) pts.push(project(n.lat, n.lon));
+    if (el.type === 'way' && Array.isArray(el.nodes) && el.tags) {
+      const pts = [];
+      for (const nid of el.nodes) {
+        const p = projectNodeId(nid);
+        if (p) pts.push(p);
+      }
+      if (pts.length < 2) continue;
+
+      const t = el.tags;
+      // Pershing Square podium terrace (way 428021871) is mapped as leisure=sports_centre + building=yes in OSM; render as open stepped plaza terrace, not a walled box
+      const isOpenPlazaDeck =
+        t.building &&
+        (t.leisure === 'sports_centre' || t.place === 'square' || (String(t.name || '').toLowerCase() === 'pershing square' && !t.name?.includes('Building')));
+
+      if (isOpenPlazaDeck && pts.length >= 3) {
+        const pl = makeAreaItem(el, pts, 'plaza_deck');
+        if (pl) plazas.push(pl);
+      } else if (t.building && pts.length >= 3) {
+        const item = buildPolygonStructure(el, pts, scaleStudsPerMeter, false);
+        if (item) {
+          recordBounds(item);
+          buildings.push(item);
+        }
+      } else if (t['building:part'] && pts.length >= 3) {
+        const item = buildPolygonStructure(el, pts, scaleStudsPerMeter, true);
+        if (item) {
+          recordBounds(item);
+          buildingParts.push(item);
+        }
+      } else if ((t.natural === 'water' || t.amenity === 'fountain' || t.leisure === 'swimming_pool') && pts.length >= 3) {
+        const wf = makeAreaItem(el, pts, t.amenity === 'fountain' ? 'fountain' : 'water');
+        if (wf) waterFeatures.push(wf);
+      } else if ((t.place === 'square' || t.landuse === 'plaza' || (t.highway === 'pedestrian' && t.area === 'yes')) && pts.length >= 3) {
+        const pl = makeAreaItem(el, pts, t.place || t.landuse || 'plaza');
+        if (pl) plazas.push(pl);
+      } else if ((PARK_LEISURE.has(t.leisure) || PARK_LANDUSE.has(t.landuse)) && pts.length >= 3) {
+        const pk = makeAreaItem(el, pts, t.leisure || t.landuse || 'park');
+        if (pk) parks.push(pk);
+      } else if ((t.amenity === 'parking' || t.landuse === 'commercial') && pts.length >= 3) {
+        const lot = makeAreaItem(el, pts, t.amenity === 'parking' ? 'parking' : 'commercial_lot');
+        if (lot) {
+          if (t.amenity === 'parking') parkingLots.push(lot);
+          if (t.amenity === 'parking' || lot.area <= 80000) {
+            parkingCandidates.push({
+              x: lot.cx,
+              z: lot.cz,
+              area: lot.area,
+              source: t.name || t.amenity || 'open_lot',
+              kind: t.amenity === 'parking' ? 'parking_lot' : 'plaza_lot',
+            });
+          }
+        }
+      } else if (t.highway) {
+        const hw = String(t.highway);
+        const rName = t.name || '';
+        if (rName) roadNames.add(rName);
+        const isFootway = hw === 'footway' || hw === 'pedestrian' || hw === 'path' || hw === 'steps' || hw === 'cycleway';
+        const widthStuds =
+          hw === 'primary' || hw === 'trunk'
+            ? 38
+            : hw === 'secondary'
+              ? 32
+              : hw === 'tertiary' || hw === 'residential'
+                ? 25
+                : hw === 'service'
+                  ? 14
+                  : 8;
+
+        for (let i = 0; i < pts.length - 1; i++) {
+          const a = pts[i];
+          const b = pts[i + 1];
+          const segLen = Math.hypot(b.x - a.x, b.z - a.z);
+          if (segLen < 3.5) continue;
+          roads.push({
+            osmId: el.id,
+            name: rName,
+            highway: hw,
+            isFootway,
+            cx: round2((a.x + b.x) * 0.5),
+            cz: round2((a.z + b.z) * 0.5),
+            length: round2(segLen + widthStuds * 0.35),
+            width: widthStuds,
+            yawDeg: round2((Math.atan2(b.z - a.z, b.x - a.x) * 180) / Math.PI),
+          });
+        }
+      }
+    } else if (el.type === 'relation' && el.tags?.type === 'multipolygon' && Array.isArray(el.members)) {
+      const t = el.tags;
+      const outerMembers = el.members.filter((m) => m.type === 'way' && m.role === 'outer');
+      const innerMembers = el.members.filter((m) => m.type === 'way' && m.role === 'inner');
+      const outerRings = stitchWayRings(outerMembers, wayMap, projectNodeId);
+      const innerRings = stitchWayRings(innerMembers, wayMap, projectNodeId);
+      if (outerRings.length === 0) continue;
+
+      if (t.building || t['building:part']) {
+        const isPart = !t.building && Boolean(t['building:part']);
+        for (const outer of outerRings) {
+          const item = buildPolygonStructure(el, outer, scaleStudsPerMeter, isPart, innerRings);
+          if (item) {
+            item.isMultipolygon = true;
+            recordBounds(item);
+            if (isPart) buildingParts.push(item);
+            else buildings.push(item);
+          }
+        }
+      } else if (PARK_LEISURE.has(t.leisure) || PARK_LANDUSE.has(t.landuse)) {
+        for (const outer of outerRings) {
+          const triangles = innerRings.length > 0 ? triangulatePolygonWithHoles(outer, innerRings) : earClipTriangulate(outer);
+          const area = Math.abs(signedArea2D(outer));
+          let sx = 0;
+          let sz = 0;
+          for (const [px, pz] of outer) {
+            sx += px;
+            sz += pz;
+          }
+          parks.push({
+            osmId: el.id,
+            name: t.name || t.leisure || t.landuse || 'Urban Park',
+            kind: t.leisure || t.landuse || 'park',
+            cx: round2(sx / outer.length),
+            cz: round2(sz / outer.length),
+            area: round2(area),
+            polygon: outer,
+            triangles,
+          });
+        }
+      }
     }
-    if (pts.length < 2) continue;
+  }
 
-    if (el.tags.building && pts.length >= 3) {
-      const item = buildPolygonStructure(el, pts, scaleStudsPerMeter, false);
-      if (item) {
-        minX = Math.min(minX, item._aabb.minX);
-        maxX = Math.max(maxX, item._aabb.maxX);
-        minZ = Math.min(minZ, item._aabb.minZ);
-        maxZ = Math.max(maxZ, item._aabb.maxZ);
-        buildings.push(item);
+  // OSM Simple 3D Buildings rule: mark parent buildings covered >= 50% by child building:part volumes as omitOuterShell
+  for (const b of buildings) {
+    let matchedArea = 0;
+    let matchedCount = 0;
+    for (const p of buildingParts) {
+      if (p.osmId === b.osmId) {
+        matchedArea += p.area;
+        matchedCount += 1;
+        continue;
       }
-    } else if (el.tags['building:part'] && pts.length >= 3) {
-      const item = buildPolygonStructure(el, pts, scaleStudsPerMeter, true);
-      if (item) {
-        minX = Math.min(minX, item._aabb.minX);
-        maxX = Math.max(maxX, item._aabb.maxX);
-        minZ = Math.min(minZ, item._aabb.minZ);
-        maxZ = Math.max(maxZ, item._aabb.maxZ);
-        buildingParts.push(item);
-      }
-    } else if ((PARK_LEISURE.has(el.tags.leisure) || PARK_LANDUSE.has(el.tags.landuse)) && pts.length >= 3) {
-      const polygon = dedupePolygon(pts);
-      if (polygon.length >= 3) {
-        const triangles = earClipTriangulate(polygon);
-        const area = Math.abs(signedArea2D(polygon));
-        let sx = 0;
-        let sz = 0;
-        for (const [px, pz] of polygon) {
-          sx += px;
-          sz += pz;
+      if (
+        p.cx >= b._aabb.minX - 2 &&
+        p.cx <= b._aabb.maxX + 2 &&
+        p.cz >= b._aabb.minZ - 2 &&
+        p.cz <= b._aabb.maxZ + 2 &&
+        pointInPolygon2D([p.cx, p.cz], b.polygon)
+      ) {
+        matchedArea += p.area;
+        matchedCount += 1;
+        if (!p.name && b.name) {
+          p.name = b.name;
+          const inherited = applyLandmarkSatelliteMetadata(p);
+          p.colour = p.colour || inherited.colour;
+          p.roofColour = p.roofColour || inherited.roofColour;
+          p.material = p.material === 'Concrete' ? inherited.material : p.material;
+          p.facadesStyle = inherited.facadesStyle;
+          p.roofShape = inherited.roofShape;
+          p.hasHelipad = p.hasHelipad || (inherited.hasHelipad && p.heightStuds >= b.heightStuds * 0.85);
         }
-        parks.push({
-          osmId: el.id,
-          name: el.tags.name || el.tags.leisure || el.tags.landuse || 'Urban Park',
-          kind: el.tags.leisure || el.tags.landuse || 'park',
-          cx: round2(sx / polygon.length),
-          cz: round2(sz / polygon.length),
-          area: round2(area),
-          polygon,
-          triangles,
-        });
       }
-    } else if ((el.tags.amenity === 'parking' || el.tags.landuse === 'commercial') && pts.length >= 3) {
-      const polygon = dedupePolygon(pts);
-      if (polygon.length >= 3) {
-        let sx = 0;
-        let sz = 0;
-        for (const [px, pz] of polygon) {
-          sx += px;
-          sz += pz;
-        }
-        parkingCandidates.push({
-          x: round2(sx / polygon.length),
-          z: round2(sz / polygon.length),
-          source: el.tags.name || el.tags.amenity || 'open_lot',
-          kind: el.tags.amenity === 'parking' ? 'parking_lot' : 'plaza_lot',
-        });
-      }
-    } else if (el.tags.highway) {
-      const hw = String(el.tags.highway);
-      const rName = el.tags.name || '';
-      if (rName) roadNames.add(rName);
-      const isFootway = hw === 'footway' || hw === 'pedestrian' || hw === 'path' || hw === 'steps' || hw === 'cycleway';
-      const widthStuds =
-        hw === 'primary' || hw === 'trunk'
-          ? 36
-          : hw === 'secondary'
-            ? 30
-            : hw === 'tertiary' || hw === 'residential'
-              ? 24
-              : hw === 'service'
-                ? 14
-                : 8;
-
-      for (let i = 0; i < pts.length - 1; i++) {
-        const a = pts[i];
-        const b = pts[i + 1];
-        const segLen = Math.hypot(b.x - a.x, b.z - a.z);
-        if (segLen < 4) continue;
-        roads.push({
-          osmId: el.id,
-          name: rName,
-          highway: hw,
-          isFootway,
-          cx: round2((a.x + b.x) * 0.5),
-          cz: round2((a.z + b.z) * 0.5),
-          length: round2(segLen + widthStuds * 0.4),
-          width: widthStuds,
-          yawDeg: round2((Math.atan2(b.z - a.z, b.x - a.x) * 180) / Math.PI),
-        });
-      }
+    }
+    if (!b.isMultipolygon && matchedCount >= 2 && matchedArea >= b.area * 0.5) {
+      b.hasParts = true;
+      b.omitOuterShell = true;
     }
   }
 
@@ -526,19 +910,26 @@ export function convertOsmElementsToCitySpec(
   let enterableAssigned = 0;
   for (const b of selectedBuildings) {
     if (enterableAssigned >= enterableQuota) break;
-    if (b.width >= 30 && b.depth >= 30) {
+    if (!b.omitOuterShell && b.width >= 30 && b.depth >= 30) {
       b.enterable = true;
       enterableAssigned += 1;
     }
   }
 
-  const allStructures = [...selectedBuildings, ...selectedParts];
+  const allStructures = [...selectedBuildings.filter((b) => !b.omitOuterShell), ...selectedParts];
   const openSlots = [];
-  const clearance = 42;
+  const clearance = 44;
   const safeMinX = Number.isFinite(minX) ? minX : -420;
   const safeMaxX = Number.isFinite(maxX) ? maxX : 420;
   const safeMinZ = Number.isFinite(minZ) ? minZ : -420;
   const safeMaxZ = Number.isFinite(maxZ) ? maxZ : 420;
+
+  parkingCandidates.sort((a, b) => {
+    const aPark = a.kind === 'parking_lot' ? 1 : 0;
+    const bPark = b.kind === 'parking_lot' ? 1 : 0;
+    if (aPark !== bPark) return bPark - aPark;
+    return (b.area || 0) - (a.area || 0);
+  });
 
   for (const cand of parkingCandidates) {
     if (
@@ -583,18 +974,18 @@ export function convertOsmElementsToCitySpec(
   for (const s of selectedParts) delete s._aabb;
 
   const satelliteReference = buildSatelliteTileReference(
-    originLat - 0.0018,
-    originLon - 0.0021,
-    originLat + 0.0018,
-    originLon + 0.0021,
+    originLat - 0.0022,
+    originLon - 0.0029,
+    originLat + 0.0022,
+    originLon + 0.0029,
     17,
     originLat,
     originLon
   );
 
   return {
-    source: 'OpenStreetMap API v0.6 / Overpass (1:1 Multi-Vertex Polygon + building:part)',
-    origin: { lat: round2(originLat), lon: round2(originLon) },
+    source: 'OpenStreetMap API v0.6 / Overpass (1:1 Multipolygon + Simple 3D building:part + Surface Layers)',
+    origin: { lat: round2(originLat * 10000) / 10000, lon: round2(originLon * 10000) / 10000 },
     scaleStudsPerMeter,
     satelliteReference,
     bounds: {
@@ -607,9 +998,16 @@ export function convertOsmElementsToCitySpec(
       nodesParsed: nodeMap.size,
       totalBuildingsExtracted: buildings.length,
       selectedBuildings: selectedBuildings.length,
+      omitOuterShellCount: selectedBuildings.filter((b) => b.omitOuterShell).length,
+      multipolygonBuildingsCount: selectedBuildings.filter((b) => b.isMultipolygon).length,
       buildingPartsCount: selectedParts.length,
       enterableBuildingsCount: enterableAssigned,
       parksCount: parks.length,
+      plazasCount: plazas.length,
+      parkingLotsCount: parkingLots.length,
+      waterFeaturesCount: waterFeatures.length,
+      crossingsCount: crossings.length,
+      trafficSignalsCount: trafficSignals.length,
       treesCount: trees.length,
       busStopsCount: busStops.length,
       roadSegmentsCount: roads.length,
@@ -621,6 +1019,11 @@ export function convertOsmElementsToCitySpec(
     buildings: selectedBuildings,
     buildingParts: selectedParts,
     parks,
+    plazas,
+    parkingLots,
+    waterFeatures,
+    crossings,
+    trafficSignals,
     trees,
     busStops,
     roads,
@@ -678,8 +1081,8 @@ export async function fetchRealCityOsm({
   maxLat,
   maxLon,
   scaleStudsPerMeter = 2.8,
-  maxBuildings = 120,
-  maxBuildingParts = 120,
+  maxBuildings = 150,
+  maxBuildingParts = 160,
   enterableQuota = 20,
   saveSnapshotPath,
 } = {}) {

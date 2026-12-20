@@ -30,7 +30,7 @@ export function Navbar() {
               RoSight
             </span>
             <span className="hidden rounded border border-[var(--border-strong)] bg-[var(--panel)] px-1.5 py-0.5 font-mono text-[11px] font-medium text-[var(--muted-foreground)] sm:inline-block">
-              MCP v2.4
+              MCP v2.5
             </span>
           </Link>
 

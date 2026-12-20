@@ -557,6 +557,7 @@ export function createToolExecutor(bridge) {
             stats: citySpec.stats,
             namedRoads: citySpec.namedRoads.slice(0, 12),
             openSlots: citySpec.openSlots,
+            satelliteReference: citySpec.satelliteReference,
             sampleBuildings: citySpec.buildings.slice(0, 6),
             sampleBuildingParts: citySpec.buildingParts.slice(0, 6),
           });
@@ -567,13 +568,19 @@ export function createToolExecutor(bridge) {
           label: citySpec.label,
           stats: citySpec.stats,
           savedSnapshotPath: citySpec.savedSnapshotPath || null,
+          satelliteReference: citySpec.satelliteReference,
           openSlots: citySpec.openSlots,
           buildings: citySpec.buildings,
           buildingParts: citySpec.buildingParts,
           parks: citySpec.parks,
+          plazas: citySpec.plazas,
+          parkingLots: citySpec.parkingLots,
+          waterFeatures: citySpec.waterFeatures,
+          crossings: citySpec.crossings,
+          trafficSignals: citySpec.trafficSignals,
           trees: citySpec.trees,
           busStops: citySpec.busStops,
-          roads: citySpec.roads.slice(0, 240),
+          roads: citySpec.roads.slice(0, 320),
         });
       }
 
