@@ -30,7 +30,7 @@ export function Footer() {
             {t.nav.docs}
           </Link>
           <a
-            href="https://github.com/bryankwandou/rosight"
+            href="https://github.com/VBryanKwandou/rosight"
             target="_blank"
             rel="noreferrer"
             className="hover:text-[var(--foreground)]"
