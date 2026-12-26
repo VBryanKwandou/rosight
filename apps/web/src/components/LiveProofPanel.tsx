@@ -26,8 +26,8 @@ export function LiveProofPanel() {
       detail: 'W physical walk-in into Millennium Biltmore lobby, 408 live minimap street/building primitives, 420 fullscreen M map primitives, auto-equipped PaintballBlaster, 4x LMB Mint splats, C crouch (-1.45), R reload (24/24), minimal non-AI-ish HUD.',
     },
     {
-      label: '1,385 Extended Actions, 315 Shortcuts & Studio Desktop Control',
-      detail: 'Verified studio_home_control, Win32 capture & input dispatch, RBXMX export, and real-time shared-broker telemetry.',
+      label: '1,385 Extended Actions, 315 Shortcuts & Live Public Roblox Publish',
+      detail: 'Verified studio_home_control, Win32 capture & input dispatch, RBXMX export, and live Public Roblox placeId 71921334007708 (universeId 10788128576, isContentRestricted: false).',
     },
   ];
 
@@ -124,10 +124,16 @@ export function LiveProofPanel() {
               </ul>
             </div>
 
-            <div className="mt-6 flex items-center justify-between border-t border-[var(--border)] pt-4">
-              <span className="text-xs text-[var(--muted-foreground)]">
-                Open Roblox Studio locally to connect live on port 44755.
-              </span>
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)] pt-4">
+              <a
+                href="https://www.roblox.com/games/71921334007708/UAJM-x-SUPERTEAM-CAMPUS-CLUB"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md bg-[var(--primary)] px-3 py-1.5 font-mono text-xs font-semibold text-[var(--primary-foreground)] transition-colors duration-100 hover:bg-[var(--primary-hover)]"
+              >
+                <span>Play Live on Roblox (Public)</span>
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </a>
               <Link
                 href="/docs"
                 className="inline-flex items-center gap-1 font-mono text-xs font-semibold text-[var(--primary)] hover:underline"
