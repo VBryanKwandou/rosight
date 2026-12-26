@@ -27,7 +27,7 @@ export function LiveProofPanel() {
     },
     {
       label: '1,385 Extended Actions, 315 Shortcuts & Dedicated Cloud Place',
-      detail: 'Verified studio_home_control, Win32 capture & input dispatch, RBXMX export, and dedicated Downtown LA cloud placeId 121593600565407 (universeId 10792392337, Team Create version 7).',
+      detail: 'Verified studio_home_control, Win32 capture & input dispatch, RBXMX export, and dedicated Downtown LA cloud placeId 121593600565407 (universeId 10792392337, version 8, Public live, isContentRestricted: false, Shooter genre, Maturity: Mild).',
     },
   ];
 
