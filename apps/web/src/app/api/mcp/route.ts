@@ -36,7 +36,7 @@ function buildJsonSchema(toolName: string) {
 export async function GET() {
   return NextResponse.json({
     name: 'rosight',
-    version: '2.3.0',
+    version: '2.6.0',
     transport: 'streamable-http',
     protocolVersion: '2025-03-26',
     toolsCount: TOOL_CATALOG.length,
@@ -75,7 +75,7 @@ export async function POST(request: Request) {
         },
         serverInfo: {
           name: 'rosight',
-          version: '2.3.0',
+          version: '2.6.0',
         },
       },
     });

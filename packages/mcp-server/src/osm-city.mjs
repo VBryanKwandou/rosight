@@ -608,7 +608,7 @@ function pointClearOfBuildings(x, z, clearanceRadius, allStructures) {
  */
 export function convertOsmElementsToCitySpec(
   elements,
-  { scaleStudsPerMeter = 2.8, maxBuildings = 150, maxBuildingParts = 160, enterableQuota = 20 } = {}
+  { scaleStudsPerMeter = 2.8, maxBuildings = 150, maxBuildingParts = 160, enterableQuota = 28 } = {}
 ) {
   const nodeMap = new Map();
   const wayMap = new Map();
@@ -807,15 +807,19 @@ export function convertOsmElementsToCitySpec(
           const a = pts[i];
           const b = pts[i + 1];
           const segLen = Math.hypot(b.x - a.x, b.z - a.z);
-          if (segLen < 3.5) continue;
+          if (segLen < 1.0) continue;
           roads.push({
             osmId: el.id,
             name: rName,
             highway: hw,
             isFootway,
+            ax: round2(a.x),
+            az: round2(a.z),
+            bx: round2(b.x),
+            bz: round2(b.z),
             cx: round2((a.x + b.x) * 0.5),
             cz: round2((a.z + b.z) * 0.5),
-            length: round2(segLen + widthStuds * 0.35),
+            length: round2(segLen),
             width: widthStuds,
             yawDeg: round2((Math.atan2(b.z - a.z, b.x - a.x) * 180) / Math.PI),
           });
@@ -910,7 +914,7 @@ export function convertOsmElementsToCitySpec(
   let enterableAssigned = 0;
   for (const b of selectedBuildings) {
     if (enterableAssigned >= enterableQuota) break;
-    if (!b.omitOuterShell && b.width >= 30 && b.depth >= 30) {
+    if (!b.omitOuterShell && b.minHeightStuds === 0 && b.width >= 32 && b.depth >= 32) {
       b.enterable = true;
       enterableAssigned += 1;
     }
@@ -1083,7 +1087,7 @@ export async function fetchRealCityOsm({
   scaleStudsPerMeter = 2.8,
   maxBuildings = 150,
   maxBuildingParts = 160,
-  enterableQuota = 20,
+  enterableQuota = 28,
   saveSnapshotPath,
 } = {}) {
   const chosen = OSM_CITY_PRESETS[preset] || OSM_CITY_PRESETS.los_angeles_pershing;

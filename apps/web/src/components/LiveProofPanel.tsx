@@ -10,24 +10,24 @@ export function LiveProofPanel() {
 
   const verifiedChecks = [
     {
-      label: 'MCP Stdio Protocol (v2.5) — 6/6 Automated Tests Pass',
-      detail: '62 core tools, 1:1 OSM multipolygon courtyards + Simple-3D building:part converter, Studio Home control, Win32 modal responder, and RBXMX round-trip.',
+      label: 'MCP Stdio Protocol (v2.6) — 6/6 Automated Tests Pass',
+      detail: '62 core tools, 1:1 OSM multipolygon courtyards + road endpoint extraction (ax/az/bx/bz), Simple-3D building:part converter, Studio Home control, Win32 modal responder, and RBXMX round-trip.',
     },
     {
-      label: 'Live 1:1 Downtown LA OpenStreetMap + Esri z=17 Roof Sampling',
-      detail: '105 buildings (5 multipolygon courtyards), 44 building:part tiers, 12 parks, 10 fountains/pools, 8 parking lots, 95 crossings, 88 Esri-sampled roofs, ONLY 2 Base Warehouses.',
+      label: '1:1 Downtown LA Continuous Road Grid & Esri z=17 Roof Sampling',
+      detail: '298 vehicular roads (0 truncated), 284 circular asphalt junction discs, 0 cross-cutting curbs, 95 zebra crossings, 105 buildings + 44 building:part tiers, 5 multipolygon courtyards, 88 Esri-sampled roofs, ONLY 2 Custom Base Warehouses.',
     },
     {
-      label: '50 / 50 Automated 1:1 Geometry & Overlap Audit',
-      detail: '140 Studio building models (Millennium Biltmore courtyards, LA Library 4-tier pyramid, 8 helipads, Pershing Square Bell Tower), zero warehouse overlap via GetPartBoundsInBox.',
+      label: '28 Enterable OSM Buildings with Furnished 2-Story Interiors',
+      detail: '5,105 interior parts, 56 open double-doorway entrances, 24 walkable staircases, 336 2nd-floor mezzanine decks, transparent storefront windows, and 0 warehouse overlap.',
     },
     {
-      label: 'Live Play Solo Human-Player QA (Studio — 0 Luau Errors)',
-      detail: 'Verified Crouch C (-1.45 camera offset), Paint Color Q (Mint), Mode M (Solo vs All), 4x LMB (20/24 ammo + live splat), Reload R (24/24), 12 bots, and zero HUD overlap.',
+      label: 'Live Play Solo Interior Walk-In & GTA Street Minimap QA (0 Luau Errors)',
+      detail: 'W physical walk-in into Millennium Biltmore lobby, 408 live minimap street/building primitives, 420 fullscreen M map primitives, auto-equipped PaintballBlaster, 4x LMB Mint splats, C crouch (-1.45), R reload (24/24), minimal non-AI-ish HUD.',
     },
     {
-      label: '1,385 Extended Actions, 315 Shortcuts & Desktop 2 / Studio Home Control',
-      detail: 'Verified studio_home_control, Alt+Shift+P shortcut dispatch, 35.0 MB RBXMX export, and real-time shared-broker telemetry.',
+      label: '1,385 Extended Actions, 315 Shortcuts & Studio Desktop Control',
+      detail: 'Verified studio_home_control, Win32 capture & input dispatch, RBXMX export, and real-time shared-broker telemetry.',
     },
   ];
 
@@ -139,22 +139,22 @@ export function LiveProofPanel() {
           </div>
         </div>
 
-        {/* Real Roblox Studio Captures (2x2 Proof Gallery) */}
+        {/* Real Roblox Studio Captures (v2.6 Proof Gallery) */}
         <div className="mt-6 grid gap-6 md:grid-cols-2">
           <div className="min-w-0 overflow-hidden rounded-xl border border-[var(--border-strong)] bg-[var(--card)] p-4">
             <div className="mb-3 flex items-center justify-between border-b border-[var(--border)] pb-2">
               <span className="font-mono text-xs font-semibold text-[var(--foreground)]">
-                1:1 Downtown LA City Skyline (Multipolygon + Simple-3D OSM)
+                1:1 Downtown LA Continuous Road Grid &amp; Skyline
               </span>
-              <span className="font-mono text-[10px] text-[var(--connected)]">LIVE STUDIO v2.5</span>
+              <span className="font-mono text-[10px] text-[var(--connected)]">LIVE STUDIO v2.6</span>
             </div>
             <img
               src="/evidence/studio-paintball-city.png"
-              alt="Live Roblox Studio 1:1 Downtown Los Angeles Multipolygon and Stepped building:part Skyline"
+              alt="Live Roblox Studio 1:1 Downtown Los Angeles Continuous Asphalt Roads and Skyline"
               className="w-full rounded-lg border border-[var(--border)] object-cover"
             />
             <p className="mt-2.5 text-xs text-[var(--muted-foreground)]">
-              105 buildings (5 multipolygon courtyards incl. Millennium Biltmore), 44 building:part tiers, LA Library pyramid, 8 helipads, Pershing Square Bell Tower &amp; fountain.
+              298 vehicular roads, 284 circular asphalt junction discs, 0 cross-cutting curbs, 95 zebra crossings, Pershing Square Bell Tower &amp; fountain, and Millennium Biltmore courtyards.
             </p>
           </div>
 
@@ -163,49 +163,83 @@ export function LiveProofPanel() {
               <span className="font-mono text-xs font-semibold text-[var(--foreground)]">
                 {t.evidence.windowTitle}
               </span>
-              <span className="font-mono text-[10px] text-[var(--connected)]">WIN32 FULL IDE</span>
+              <span className="font-mono text-[10px] text-[var(--connected)]">CLEAN EDIT IDE</span>
             </div>
             <img
               src="/evidence/studio-window-live.png"
-              alt="Full Roblox Studio IDE Desktop Window Capture with Explorer, Properties & Ribbon"
+              alt="Full Roblox Studio IDE Desktop Window Capture with Explorer, Properties and Clean Viewport"
               className="w-full rounded-lg border border-[var(--border)] object-cover"
             />
             <p className="mt-2.5 text-xs text-[var(--muted-foreground)]">
-              Full Studio Ribbon, Toolbox, Explorer, Properties, live LA Radar minimap, and real OSM avenue geometry.
+              Full Studio Ribbon, Explorer, Properties, and clean Edit-mode viewport with HUD hidden until Play Solo spawns.
             </p>
           </div>
 
           <div className="min-w-0 overflow-hidden rounded-xl border border-[var(--border-strong)] bg-[var(--card)] p-4">
             <div className="mb-3 flex items-center justify-between border-b border-[var(--border)] pb-2">
               <span className="font-mono text-xs font-semibold text-[var(--foreground)]">
-                Custom Team Base Warehouses Inside Real LA Lots
+                Enterable Millennium Biltmore Doorway &amp; Furnished Interior
               </span>
-              <span className="font-mono text-[10px] text-[var(--connected)]">ONLY 2 CUSTOM BASES</span>
+              <span className="font-mono text-[10px] text-[var(--connected)]">28 ENTERABLE BUILDINGS</span>
             </div>
             <img
               src="/evidence/studio-game-injected.png"
-              alt="Custom OrangeTeam_BaseWarehouse and BlueTeam_BaseWarehouse placed in verified Downtown LA clear lots"
+              alt="Open Double Doorway into Millennium Biltmore Hotel Showing Walnut Staircase and Mezzanine Interior"
               className="w-full rounded-lg border border-[var(--border)] object-cover"
             />
             <p className="mt-2.5 text-xs text-[var(--muted-foreground)]">
-              OrangeTeam_BaseWarehouse and BlueTeam_BaseWarehouse placed on verified open lots with 0 overlap on adjacent OSM buildings.
+              Wide open steel-framed lobby entrance with glass canopy, walnut staircase, 2nd-floor mezzanine balcony, lounge seating, columns, and zero glare.
             </p>
           </div>
 
           <div className="min-w-0 overflow-hidden rounded-xl border border-[var(--border-strong)] bg-[var(--card)] p-4">
             <div className="mb-3 flex items-center justify-between border-b border-[var(--border)] pb-2">
               <span className="font-mono text-xs font-semibold text-[var(--foreground)]">
-                Live Play Solo QA &amp; Clean Zero-Overlap HUD
+                Live Play Solo Street Combat &amp; GTA Minimap
               </span>
-              <span className="font-mono text-[10px] text-[var(--connected)]">PLAY SOLO PASS</span>
+              <span className="font-mono text-[10px] text-[var(--connected)]">MINIMAL HUD v2.6</span>
             </div>
             <img
               src="/evidence/studio-paintball-playtest.png"
-              alt="Live Roblox Studio Play Solo with Crouch C, Mint Paint Q, 20/24 Ammo & 12 Radar Bots"
+              alt="Live Play Solo Street View with Real GTA Minimap, Minimal Score Strip and Open Biltmore Doorway"
               className="w-full rounded-lg border border-[var(--border)] object-cover"
             />
             <p className="mt-2.5 text-xs text-[var(--muted-foreground)]">
-              Verified Play Solo QA: Crouch C (-1.45 camera offset), Color Q (Mint), Mode M, 20/24 shots fired, Reload R (24/24), 12 bots, 0 Luau errors.
+              Verified Play Solo: auto-equipped PaintballBlaster, 4x LMB Mint splats (20/24), C crouch (-1.45), R reload (24/24), slim score strip, and 408-primitive street minimap.
+            </p>
+          </div>
+
+          <div className="min-w-0 overflow-hidden rounded-xl border border-[var(--border-strong)] bg-[var(--card)] p-4">
+            <div className="mb-3 flex items-center justify-between border-b border-[var(--border)] pb-2">
+              <span className="font-mono text-xs font-semibold text-[var(--foreground)]">
+                Play Solo Inside Furnished OSM Building Lobby &amp; Mezzanine
+              </span>
+              <span className="font-mono text-[10px] text-[var(--connected)]">5,105 INTERIOR PARTS</span>
+            </div>
+            <img
+              src="/evidence/studio-interior-playtest.png"
+              alt="Player Standing Inside Furnished Millennium Biltmore Lobby with Staircase, Desks and Mezzanine"
+              className="w-full rounded-lg border border-[var(--border)] object-cover"
+            />
+            <p className="mt-2.5 text-xs text-[var(--muted-foreground)]">
+              Player walked physically through Door 1 via W key onto marble lobby floor beneath 30-stud ceiling, walnut staircase, mezzanine deck, frosted dividers, and storefront windows.
+            </p>
+          </div>
+
+          <div className="min-w-0 overflow-hidden rounded-xl border border-[var(--border-strong)] bg-[var(--card)] p-4">
+            <div className="mb-3 flex items-center justify-between border-b border-[var(--border)] pb-2">
+              <span className="font-mono text-xs font-semibold text-[var(--foreground)]">
+                Interactive Fullscreen Downtown LA City Map [M]
+              </span>
+              <span className="font-mono text-[10px] text-[var(--connected)]">420 MAP PRIMITIVES</span>
+            </div>
+            <img
+              src="/evidence/studio-fullmap-playtest.png"
+              alt="Interactive Fullscreen Downtown LA City Map Showing Streets, Amber Enterables, Bases and Live Bots"
+              className="w-full rounded-lg border border-[var(--border)] object-cover"
+            />
+            <p className="mt-2.5 text-xs text-[var(--muted-foreground)]">
+              Live M-toggle map displaying named Downtown LA streets, amber enterable buildings, Pershing Square, Blue/Orange base warehouses, player position inside Biltmore, and active bots.
             </p>
           </div>
         </div>
@@ -235,12 +269,12 @@ export function LiveProofPanel() {
               </p>
               <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
                 <div className="rounded-lg border border-[var(--border)] bg-[var(--background)] p-3">
-                  <div className="font-mono text-base font-bold text-[var(--foreground)]">105 + 44</div>
-                  <div className="text-[11px] text-[var(--muted-foreground)]">Buildings + building:part</div>
+                  <div className="font-mono text-base font-bold text-[var(--foreground)]">298 + 284</div>
+                  <div className="text-[11px] text-[var(--muted-foreground)]">Roads + Junction Discs</div>
                 </div>
                 <div className="rounded-lg border border-[var(--border)] bg-[var(--background)] p-3">
-                  <div className="font-mono text-base font-bold text-[var(--foreground)]">5 + 10 + 95</div>
-                  <div className="text-[11px] text-[var(--muted-foreground)]">Courtyards + Fountains + Crossings</div>
+                  <div className="font-mono text-base font-bold text-[var(--foreground)]">28 / 5,105</div>
+                  <div className="text-[11px] text-[var(--muted-foreground)]">Enterable Bldgs / Interior Parts</div>
                 </div>
                 <div className="rounded-lg border border-[var(--border)] bg-[var(--background)] p-3">
                   <div className="font-mono text-base font-bold text-[var(--foreground)]">ONLY 2</div>

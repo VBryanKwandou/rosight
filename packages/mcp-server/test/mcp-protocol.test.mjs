@@ -418,6 +418,8 @@ test('convertOsmElementsToCitySpec transforms real OSM polygons, building:part t
   assert.equal(spec.busStops[0].name, 'Grand / 5th');
   assert.equal(spec.roads.length, 1);
   assert.equal(spec.roads[0].name, 'South Grand Avenue');
+  assert.ok(Number.isFinite(spec.roads[0].ax) && Number.isFinite(spec.roads[0].az));
+  assert.ok(Number.isFinite(spec.roads[0].bx) && Number.isFinite(spec.roads[0].bz));
   assert.ok(spec.namedRoads.includes('South Grand Avenue'));
   assert.ok(spec.openSlots.length >= 2, 'Expected >= 2 clear openSlots for Team Base Warehouses');
   assert.ok(spec.satelliteReference && spec.satelliteReference.centerTile.esriUrl.includes('server.arcgisonline.com'));
