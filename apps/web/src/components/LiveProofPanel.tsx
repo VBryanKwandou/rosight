@@ -22,12 +22,12 @@ export function LiveProofPanel() {
       detail: '5,105 interior parts, 56 open double-doorway entrances, 24 walkable staircases, 336 2nd-floor mezzanine decks, transparent storefront windows, and 0 warehouse overlap.',
     },
     {
-      label: 'Live Play Solo Interior Walk-In & GTA Street Minimap QA (0 Luau Errors)',
-      detail: 'W physical walk-in into Millennium Biltmore lobby, 408 live minimap street/building primitives, 420 fullscreen M map primitives, auto-equipped PaintballBlaster, 4x LMB Mint splats, C crouch (-1.45), R reload (24/24), minimal non-AI-ish HUD.',
+      label: 'Live Play Solo v2.8: R15 Bots, 4 Weapons & PUBG/Console HUD (0 Luau Errors)',
+      detail: '12 articulated official Roblox R15 animated NPCs (tactical helmets/vests/rifles, overhead health bars, official Animator idle/walk/toolnone tracks), 4 weapon variations (PB-4 Carbine, SP-8 Scatter, SMG-X Rapid, SR-90 Sniper) + 8 glowing arena pickups, SINGLE/BURST (3-round)/AUTO fire modes, real aim-at-target yaw/shoulder pitch + recoil + barrel-tip MuzzleTip flying paintball projectiles, fixed mobile bottom-left Thumbstick (zero joystick lockup, top-right tappable minimap), and PUBG Mobile / Console Touch + Gamepad + Keyboard controls HUD (FIRE, L-AUTO, AIM ADS, RLD, CRCH, PRNE, RUN, AUTO/BURST/SINGLE, COLOR, TEAM/SOLO).',
     },
     {
       label: '1,385 Extended Actions, 315 Shortcuts & Dedicated Cloud Place',
-      detail: 'Verified studio_home_control, Win32 capture & input dispatch, RBXMX export, and dedicated Downtown LA cloud placeId 121593600565407 (universeId 10792392337, version 8, Public live, isContentRestricted: false, Shooter genre, Maturity: Mild).',
+      detail: 'Verified studio_home_control, Win32 capture & input dispatch, RBXMX export, and dedicated Downtown LA cloud placeId 121593600565407 (universeId 10792392337, version 13, Public live, isContentRestricted: false, Shooter genre, Maturity: Mild).',
     },
   ];
 
@@ -201,17 +201,17 @@ export function LiveProofPanel() {
           <div className="min-w-0 overflow-hidden rounded-xl border border-[var(--border-strong)] bg-[var(--card)] p-4">
             <div className="mb-3 flex items-center justify-between border-b border-[var(--border)] pb-2">
               <span className="font-mono text-xs font-semibold text-[var(--foreground)]">
-                Live Play Solo Street Combat &amp; GTA Minimap
+                Live Play Solo Combat, R15 Bots &amp; PUBG/Console HUD
               </span>
-              <span className="font-mono text-[10px] text-[var(--connected)]">MINIMAL HUD v2.6</span>
+              <span className="font-mono text-[10px] text-[var(--connected)]">PUBG / CONSOLE HUD v2.8</span>
             </div>
             <img
               src="/evidence/studio-paintball-playtest.png"
-              alt="Live Play Solo Street View with Real GTA Minimap, Minimal Score Strip and Open Biltmore Doorway"
+              alt="Live Play Solo v2.8 Showing PUBG/Console Touch HUD, AUTO/BURST/SINGLE Fire Mode, Weapon Hotbar, Top-Right Minimap and Clear Thumbstick Zone"
               className="w-full rounded-lg border border-[var(--border)] object-cover"
             />
             <p className="mt-2.5 text-xs text-[var(--muted-foreground)]">
-              Verified Play Solo: auto-equipped PaintballBlaster, 4x LMB Mint splats (20/24), C crouch (-1.45), R reload (24/24), slim score strip, and 408-primitive street minimap.
+              Verified Play Solo v2.8: BLUE 1 | 4 ORANGE, PB-4 CARBINE 24/24, AUTO/BURST/SINGLE fire-mode toggle, COLOR, PB-4 Carbine + SP-8 Scatter hotbar, right-side FIRE/AIM/RLD/PRNE/CRCH arc, top-right tappable minimap, clear bottom-left Thumbstick zone, 12 official R15 animated NPCs, and 0 Luau errors.
             </p>
           </div>
 
