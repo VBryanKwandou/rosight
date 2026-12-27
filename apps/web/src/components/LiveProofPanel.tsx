@@ -22,12 +22,12 @@ export function LiveProofPanel() {
       detail: '5,105 interior parts, 56 open double-doorway entrances, 24 walkable staircases, 336 2nd-floor mezzanine decks, transparent storefront windows, and 0 warehouse overlap.',
     },
     {
-      label: 'Live Play Solo v2.8: R15 Bots, 4 Weapons & PUBG/Console HUD (0 Luau Errors)',
-      detail: '12 articulated official Roblox R15 animated NPCs (tactical helmets/vests/rifles, overhead health bars, official Animator idle/walk/toolnone tracks), 4 weapon variations (PB-4 Carbine, SP-8 Scatter, SMG-X Rapid, SR-90 Sniper) + 8 glowing arena pickups, SINGLE/BURST (3-round)/AUTO fire modes, real aim-at-target yaw/shoulder pitch + recoil + barrel-tip MuzzleTip flying paintball projectiles, fixed mobile bottom-left Thumbstick (zero joystick lockup, top-right tappable minimap), and PUBG Mobile / Console Touch + Gamepad + Keyboard controls HUD (FIRE, L-AUTO, AIM ADS, RLD, CRCH, PRNE, RUN, AUTO/BURST/SINGLE, COLOR, TEAM/SOLO).',
+      label: 'Live Play Solo v2.9: Multiplayer Teams, Scope, BGM, 5v5 R15 Bots & Responsive HUD',
+      detail: 'True multiplayer Teams (Blue vs Orange, maxPlayers 50, leaderstats Elims/Tags/Streak, live TEAM/FFA + team switch drawer), fair 5v5 sleek R15 animated NPCs (no bulky boxes, anti-dogpile cap <= 2 enemy bots per human, open-street clearance validator), 4 weapons (PB-4 Carbine, SP-8 Scatter, SMG-X Rapid, SR-90 Sniper) + 12 sky-beacon pickups (4 Base Racks + 8 Street Beacons), SINGLE/BURST (3-round)/AUTO fire modes, 2x/4x/8x dynamic Scope overlay + rangefinder + over-shoulder ADS + aim-at-target animation + barrel-tip laser & glowing paintball origin, verified APMOfficial Arena BGM soundtrack (233.3s), and JumpButton-aware zero-overlap Tablet/Phone/Console HUD (0 overlaps, 408 visible minimap primitives, 0 v2.9 Luau errors).',
     },
     {
       label: '1,385 Extended Actions, 315 Shortcuts & Dedicated Cloud Place',
-      detail: 'Verified studio_home_control, Win32 capture & input dispatch, RBXMX export, and dedicated Downtown LA cloud placeId 121593600565407 (universeId 10792392337, version 13, Public live, isContentRestricted: false, Shooter genre, Maturity: Mild).',
+      detail: 'Verified studio_home_control, Win32 capture & input dispatch, RBXMX export, and dedicated Downtown LA cloud placeId 121593600565407 (universeId 10792392337, version 19, Public live, maxPlayers 50, isContentRestricted: false, Shooter genre, Maturity: Mild).',
     },
   ];
 
@@ -201,17 +201,17 @@ export function LiveProofPanel() {
           <div className="min-w-0 overflow-hidden rounded-xl border border-[var(--border-strong)] bg-[var(--card)] p-4">
             <div className="mb-3 flex items-center justify-between border-b border-[var(--border)] pb-2">
               <span className="font-mono text-xs font-semibold text-[var(--foreground)]">
-                Live Play Solo Combat, R15 Bots &amp; PUBG/Console HUD
+                Live Play Solo v2.9: Responsive HUD, R15 Bots &amp; Base Racks
               </span>
-              <span className="font-mono text-[10px] text-[var(--connected)]">PUBG / CONSOLE HUD v2.8</span>
+              <span className="font-mono text-[10px] text-[var(--connected)]">VERSION 19 LIVE</span>
             </div>
             <img
               src="/evidence/studio-paintball-playtest.png"
-              alt="Live Play Solo v2.8 Showing PUBG/Console Touch HUD, AUTO/BURST/SINGLE Fire Mode, Weapon Hotbar, Top-Right Minimap and Clear Thumbstick Zone"
+              alt="Live Play Solo v2.9 Showing Zero-Overlap Responsive HUD, BLUE/ORANGE Score Bar, BGM Toggle, 408-Primitive Minimap, Base Weapon Racks and Sleek R15 Bot"
               className="w-full rounded-lg border border-[var(--border)] object-cover"
             />
             <p className="mt-2.5 text-xs text-[var(--muted-foreground)]">
-              Verified Play Solo v2.8: BLUE 1 | 4 ORANGE, PB-4 CARBINE 24/24, AUTO/BURST/SINGLE fire-mode toggle, COLOR, PB-4 Carbine + SP-8 Scatter hotbar, right-side FIRE/AIM/RLD/PRNE/CRCH arc, top-right tappable minimap, clear bottom-left Thumbstick zone, 12 official R15 animated NPCs, and 0 Luau errors.
+              Verified Play Solo v2.9: BLUE 2 | 2 ORANGE, TEAM · 1P drawer, BGM ON (APMOfficial), 408-primitive top-right minimap with live dots, Base Weapon Racks (SMG-X Rapid &amp; SR-90 Sniper sky beacons), PB-4 CARBINE 24/24, AUTO/BURST/SINGLE toggle, COLOR, JumpButton-aware right-side FIRE/SCOPE/RLD/PRNE/CRCH cluster (0 overlaps), and sleek 5v5 R15 bots.
             </p>
           </div>
 
