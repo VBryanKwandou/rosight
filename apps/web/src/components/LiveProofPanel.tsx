@@ -22,12 +22,12 @@ export function LiveProofPanel() {
       detail: '5,105 interior parts, 56 open double-doorway entrances, 24 walkable staircases, 336 2nd-floor mezzanine decks, transparent storefront windows, and 0 warehouse overlap.',
     },
     {
-      label: 'Live Play Solo v2.9: Multiplayer Teams, Scope, BGM, 5v5 R15 Bots & Responsive HUD',
-      detail: 'True multiplayer Teams (Blue vs Orange, maxPlayers 50, leaderstats Elims/Tags/Streak, live TEAM/FFA + team switch drawer), fair 5v5 sleek R15 animated NPCs (no bulky boxes, anti-dogpile cap <= 2 enemy bots per human, open-street clearance validator), 4 weapons (PB-4 Carbine, SP-8 Scatter, SMG-X Rapid, SR-90 Sniper) + 12 sky-beacon pickups (4 Base Racks + 8 Street Beacons), SINGLE/BURST (3-round)/AUTO fire modes, 2x/4x/8x dynamic Scope overlay + rangefinder + over-shoulder ADS + aim-at-target animation + barrel-tip laser & glowing paintball origin, verified APMOfficial Arena BGM soundtrack (233.3s), and JumpButton-aware zero-overlap Tablet/Phone/Console HUD (0 overlaps, 408 visible minimap primitives, 0 v2.9 Luau errors).',
+      label: 'Live Play Solo v3.0: Upright 5v5 R15 Bots, PerfStats-Clear HUD & Tactical Crates',
+      detail: 'Non-lethal splash HP math + disabled Dead/FallingDown/Ragdoll states keep 100% of R15 bots upright during live fire (fallen: 0, deadState: 0, roofCount: 0), true multiplayer Teams (Blue vs Orange, maxPlayers 50, leaderstats Elims/Tags/Streak, live TEAM/FFA drawer), per-weapon clamped reload state (0 cross-weapon ammo drift), 4 weapons (PB-4 Carbine, SP-8 Shot, SMG-X Rapid, SR-90 Sniper) with 0 clipped hotbar labels, 12 realistic gunmetal tactical crates (4 Base Crates + 8 street crates >= 93 studs apart), close GTA/PUBG third-person camera (7-16 studs), SINGLE/BURST/AUTO fire modes, 2x/4x/8x dynamic Scope + rangefinder, verified APMOfficial BGM (233.3s), ScoreStrip at y=10 above Performance Stats, Minimap & Kill Feed below Performance Stats (y=92/118), 0 HUD overlaps, and 0 v3.0 Luau errors.',
     },
     {
       label: '1,385 Extended Actions, 315 Shortcuts & Dedicated Cloud Place',
-      detail: 'Verified studio_home_control, Win32 capture & input dispatch, RBXMX export, and dedicated Downtown LA cloud placeId 121593600565407 (universeId 10792392337, version 19, Public live, maxPlayers 50, isContentRestricted: false, Shooter genre, Maturity: Mild).',
+      detail: 'Verified studio_home_control, Win32 capture & input dispatch, RBXMX export, and dedicated Downtown LA cloud placeId 121593600565407 (universeId 10792392337, version 20, Public live, maxPlayers 50, isContentRestricted: false, Shooter genre, Maturity: Mild).',
     },
   ];
 
@@ -201,17 +201,17 @@ export function LiveProofPanel() {
           <div className="min-w-0 overflow-hidden rounded-xl border border-[var(--border-strong)] bg-[var(--card)] p-4">
             <div className="mb-3 flex items-center justify-between border-b border-[var(--border)] pb-2">
               <span className="font-mono text-xs font-semibold text-[var(--foreground)]">
-                Live Play Solo v2.9: Responsive HUD, R15 Bots &amp; Base Racks
+                Live Play Solo v3.0: Upright Bots, Clean Top Bar &amp; Crates
               </span>
-              <span className="font-mono text-[10px] text-[var(--connected)]">VERSION 19 LIVE</span>
+              <span className="font-mono text-[10px] text-[var(--connected)]">VERSION 20 LIVE</span>
             </div>
             <img
               src="/evidence/studio-paintball-playtest.png"
-              alt="Live Play Solo v2.9 Showing Zero-Overlap Responsive HUD, BLUE/ORANGE Score Bar, BGM Toggle, 408-Primitive Minimap, Base Weapon Racks and Sleek R15 Bot"
+              alt="Live Play Solo v3.0 Showing Top-Center Score Bar Above PerfStats, Live Kill Feed, 408-Primitive Minimap, Tactical Weapon Crates, SP-8 Shot Hotbar and Upright 5v5 R15 Bots"
               className="w-full rounded-lg border border-[var(--border)] object-cover"
             />
             <p className="mt-2.5 text-xs text-[var(--muted-foreground)]">
-              Verified Play Solo v2.9: BLUE 2 | 2 ORANGE, TEAM · 1P drawer, BGM ON (APMOfficial), 408-primitive top-right minimap with live dots, Base Weapon Racks (SMG-X Rapid &amp; SR-90 Sniper sky beacons), PB-4 CARBINE 24/24, AUTO/BURST/SINGLE toggle, COLOR, JumpButton-aware right-side FIRE/SCOPE/RLD/PRNE/CRCH cluster (0 overlaps), and sleek 5v5 R15 bots.
+              Verified Play Solo v3.0: BLUE 6 | 7 ORANGE (y=10 above PerfStats), live kill feed &amp; 408-primitive minimap (below PerfStats), tactical gunmetal base &amp; street weapon crates (&gt;= 93 studs apart), PB-4 Carbine + SP-8 Shot hotbar, clamped per-weapon reload ammo, close 7-16 stud camera, 0 fallen/dead R15 bots, and 0 HUD overlaps.
             </p>
           </div>
 
